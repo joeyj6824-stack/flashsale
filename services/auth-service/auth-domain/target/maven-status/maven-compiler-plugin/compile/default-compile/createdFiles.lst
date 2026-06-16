@@ -1,0 +1,13 @@
+com/flashsale/auth/domain/model/User$PasswordMatcher.class
+com/flashsale/auth/domain/model/Identifier.class
+com/flashsale/auth/domain/port/UserRepository.class
+com/flashsale/auth/domain/model/OtpChallenge.class
+com/flashsale/auth/domain/event/UserRegisteredEvent.class
+com/flashsale/auth/domain/model/Identifier$Type.class
+com/flashsale/auth/domain/model/UserId.class
+com/flashsale/auth/domain/exception/InvalidOtpException.class
+com/flashsale/auth/domain/event/UserVerifiedEvent.class
+com/flashsale/auth/domain/exception/DuplicateUserException.class
+com/flashsale/auth/domain/model/UserBalance.class
+com/flashsale/auth/domain/model/User.class
+com/flashsale/auth/domain/exception/UserNotFoundException.class

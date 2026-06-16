@@ -1,0 +1,17 @@
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/AuthController.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/request/LoginRequest.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/request/RegisterRequest.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/request/VerifyOtpRequest.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/response/MessageResponse.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/in/web/response/TokenResponse.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/otp/ConsoleOtpSenderAdapter.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/persistence/UserJpaEntity.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/persistence/UserJpaRepository.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/persistence/UserMapper.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/persistence/UserRepositoryAdapter.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/security/BcryptPasswordEncoderAdapter.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/security/InMemoryTokenBlacklistAdapter.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/adapter/out/security/JwtTokenProviderAdapter.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/config/BeanConfig.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/config/JpaConfig.java
+/Users/howell/projects/interview/services/auth-service/auth-infrastructure/src/main/java/com/flashsale/auth/infrastructure/config/SecurityConfig.java
