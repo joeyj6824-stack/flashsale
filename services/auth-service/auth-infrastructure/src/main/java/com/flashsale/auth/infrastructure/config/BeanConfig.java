@@ -2,12 +2,12 @@ package com.flashsale.auth.infrastructure.config;
 
 import com.flashsale.auth.application.port.in.LoginUseCase;
 import com.flashsale.auth.application.port.in.LogoutUseCase;
+import com.flashsale.auth.application.port.in.RefreshTokenUseCase;
 import com.flashsale.auth.application.port.in.RegisterUserUseCase;
 import com.flashsale.auth.application.port.in.VerifyOtpUseCase;
 import com.flashsale.auth.application.port.out.IdentifierExistencePort;
 import com.flashsale.auth.application.port.out.OtpSenderPort;
 import com.flashsale.auth.application.port.out.PasswordEncoderPort;
-import com.flashsale.auth.application.port.out.TokenBlacklistPort;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.application.service.AuthApplicationService;
@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(AuthApiProperties.class)
+@EnableConfigurationProperties({AuthApiProperties.class, RateLimitProperties.class})
 public class BeanConfig {
 
     @Bean
@@ -25,15 +25,13 @@ public class BeanConfig {
             IdentifierExistencePort identifierExistencePort,
             OtpSenderPort otpSenderPort,
             PasswordEncoderPort passwordEncoderPort,
-            TokenProviderPort tokenProviderPort,
-            TokenBlacklistPort tokenBlacklistPort) {
+            TokenProviderPort tokenProviderPort) {
         return new AuthApplicationService(
                 userRepositoryPort,
                 identifierExistencePort,
                 otpSenderPort,
                 passwordEncoderPort,
-                tokenProviderPort,
-                tokenBlacklistPort);
+                tokenProviderPort);
     }
 
     @Bean
@@ -53,6 +51,11 @@ public class BeanConfig {
 
     @Bean
     public LogoutUseCase logoutUseCase(AuthApplicationService authApplicationService) {
+        return authApplicationService;
+    }
+
+    @Bean
+    public RefreshTokenUseCase refreshTokenUseCase(AuthApplicationService authApplicationService) {
         return authApplicationService;
     }
 }

@@ -2,7 +2,8 @@ package com.flashsale.auth.application.error;
 
 public enum LogoutError implements UseCaseError {
 
-    MISSING_BEARER_TOKEN("Logout001", "missing bearer token");
+    MISSING_BEARER_TOKEN("Logout001", "missing bearer token"),
+    INVALID_ACCESS_TOKEN("Logout002", "invalid access token");
 
     private final String errorId;
     private final String message;

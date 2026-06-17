@@ -43,6 +43,30 @@ public class ApiResponseBuilder {
                 useCaseError.data());
     }
 
+    public ApiResponse buildRateLimit(String path) {
+        return new ApiResponse(
+                429,
+                timestamp(),
+                path,
+                null,
+                "too many requests",
+                "RateLimit001",
+                null,
+                null);
+    }
+
+    public ApiResponse buildSimpleError(int status, String path, String errorId, String error) {
+        return new ApiResponse(
+                status,
+                timestamp(),
+                path,
+                null,
+                error,
+                errorId,
+                null,
+                null);
+    }
+
     public ApiResponse buildInternal(int status, String stack) {
         String error = authApiProperties.isExposeErrorMessage() ? "internal server error" : null;
         String stackTrace = authApiProperties.isExposeErrorMessage() ? stack : null;

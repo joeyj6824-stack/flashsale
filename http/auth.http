@@ -32,6 +32,14 @@ Content-Type: application/json
   "password": "{{password}}"
 }
 
-### Logout
+### Refresh tokens
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Logout (requires access token)
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{accessToken}}

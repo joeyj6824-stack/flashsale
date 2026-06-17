@@ -7,5 +7,7 @@ public interface TokenProviderPort {
 
     TokenPair generateTokenPair(UserId userId);
 
-    UserId parseUserId(String token);
+    UserId parseAccessToken(String token);
+
+    UserId parseRefreshToken(String token);
 }

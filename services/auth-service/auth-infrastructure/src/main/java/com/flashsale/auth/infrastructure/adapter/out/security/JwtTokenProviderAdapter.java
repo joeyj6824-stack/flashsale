@@ -4,6 +4,7 @@ import com.flashsale.auth.application.dto.TokenPair;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.domain.model.UserId;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,10 +43,19 @@ public class JwtTokenProviderAdapter implements TokenProviderPort {
     }
 
     @Override
-    public UserId parseUserId(String token) {
+    public UserId parseAccessToken(String token) {
+        return parseToken(token, TYPE_ACCESS);
+    }
+
+    @Override
+    public UserId parseRefreshToken(String token) {
+        return parseToken(token, TYPE_REFRESH);
+    }
+
+    private UserId parseToken(String token, String expectedType) {
         Claims claims = parseClaims(token);
-        if (!TYPE_ACCESS.equals(claims.get(CLAIM_TYPE, String.class))) {
-            throw new IllegalArgumentException("invalid access token");
+        if (!expectedType.equals(claims.get(CLAIM_TYPE, String.class))) {
+            throw new IllegalArgumentException("invalid token type");
         }
         return UserId.of(claims.getSubject());
     }
@@ -62,10 +72,14 @@ public class JwtTokenProviderAdapter implements TokenProviderPort {
     }
 
     private Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        try {
+            return Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+        } catch (ExpiredJwtException exception) {
+            throw new IllegalArgumentException("token expired", exception);
+        }
     }
 }

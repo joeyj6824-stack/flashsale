@@ -32,3 +32,27 @@ auth:
     bitmap-size: 100000000
     email-bitmap-key: auth:register:email:bitmap
     phone-bitmap-key: auth:register:phone:bitmap
+  rate-limit:
+    enabled: true
+    redis-key-prefix: auth:ratelimit:
+    limits:
+      register:
+        path: /auth/register
+        limit-for-period: 5
+        refresh-period-seconds: 60
+      verify-otp:
+        path: /auth/verify-otp
+        limit-for-period: 10
+        refresh-period-seconds: 60
+      login:
+        path: /auth/login
+        limit-for-period: 10
+        refresh-period-seconds: 60
+      refresh:
+        path: /auth/refresh
+        limit-for-period: 10
+        refresh-period-seconds: 60
+      logout:
+        path: /auth/logout
+        limit-for-period: 30
+        refresh-period-seconds: 60

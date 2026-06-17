@@ -2,28 +2,31 @@ package com.flashsale.auth.application.service;
 
 import com.flashsale.auth.application.common.Result;
 import com.flashsale.auth.application.dto.LoginCommand;
+import com.flashsale.auth.application.dto.RefreshTokenCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
 import com.flashsale.auth.application.dto.TokenPair;
 import com.flashsale.auth.application.dto.VerifyOtpCommand;
 import com.flashsale.auth.application.error.LoginError;
 import com.flashsale.auth.application.error.LogoutError;
+import com.flashsale.auth.application.error.RefreshTokenError;
 import com.flashsale.auth.application.error.RegisterUserError;
 import com.flashsale.auth.application.error.UseCaseError;
 import com.flashsale.auth.application.error.VerifyOtpError;
 import com.flashsale.auth.application.port.in.LoginUseCase;
 import com.flashsale.auth.application.port.in.LogoutUseCase;
+import com.flashsale.auth.application.port.in.RefreshTokenUseCase;
 import com.flashsale.auth.application.port.in.RegisterUserUseCase;
 import com.flashsale.auth.application.port.in.VerifyOtpUseCase;
 import com.flashsale.auth.application.port.out.IdentifierExistencePort;
 import com.flashsale.auth.application.port.out.OtpSenderPort;
 import com.flashsale.auth.application.port.out.PasswordEncoderPort;
-import com.flashsale.auth.application.port.out.TokenBlacklistPort;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.domain.exception.InvalidOtpException;
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.OtpChallenge;
 import com.flashsale.auth.domain.model.User;
+import com.flashsale.auth.domain.model.UserId;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -33,7 +36,8 @@ public class AuthApplicationService implements
         RegisterUserUseCase,
         VerifyOtpUseCase,
         LoginUseCase,
-        LogoutUseCase {
+        LogoutUseCase,
+        RefreshTokenUseCase {
 
     private static final int OTP_LENGTH = 6;
     private static final long OTP_TTL_MINUTES = 5;
@@ -43,7 +47,6 @@ public class AuthApplicationService implements
     private final OtpSenderPort otpSender;
     private final PasswordEncoderPort passwordEncoder;
     private final TokenProviderPort tokenProvider;
-    private final TokenBlacklistPort tokenBlacklist;
     private final SecureRandom secureRandom;
 
     public AuthApplicationService(
@@ -51,14 +54,12 @@ public class AuthApplicationService implements
             IdentifierExistencePort identifierExistencePort,
             OtpSenderPort otpSender,
             PasswordEncoderPort passwordEncoder,
-            TokenProviderPort tokenProvider,
-            TokenBlacklistPort tokenBlacklist) {
+            TokenProviderPort tokenProvider) {
         this.userRepository = userRepository;
         this.identifierExistencePort = identifierExistencePort;
         this.otpSender = otpSender;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
-        this.tokenBlacklist = tokenBlacklist;
         this.secureRandom = new SecureRandom();
     }
 
@@ -148,13 +149,43 @@ public class AuthApplicationService implements
     }
 
     @Override
+    public Result<TokenPair, RefreshTokenError> refresh(RefreshTokenCommand command) {
+        if (command.refreshToken() == null || command.refreshToken().isBlank()) {
+            return Result.fail(RefreshTokenError.MISSING_REFRESH_TOKEN);
+        }
+
+        String refreshToken = command.refreshToken().trim();
+
+        UserId userId;
+        try {
+            userId = tokenProvider.parseRefreshToken(refreshToken);
+        } catch (IllegalArgumentException exception) {
+            return Result.fail(RefreshTokenError.INVALID_REFRESH_TOKEN);
+        }
+
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return Result.fail(RefreshTokenError.USER_NOT_FOUND);
+        }
+
+        return Result.ok(tokenProvider.generateTokenPair(user.id()));
+    }
+
+    @Override
     public Result<Void, LogoutError> logout(String authorizationHeader) {
         Result<String, LogoutError> tokenResult = extractBearerToken(authorizationHeader);
         if (!tokenResult.isSuccess()) {
             return Result.fail(tokenResult.error());
         }
 
-        tokenBlacklist.blacklist(tokenResult.value());
+        String token = tokenResult.value();
+
+        try {
+            tokenProvider.parseAccessToken(token);
+        } catch (IllegalArgumentException exception) {
+            return Result.fail(LogoutError.INVALID_ACCESS_TOKEN);
+        }
+
         return Result.ok(null);
     }
 
@@ -179,7 +210,11 @@ public class AuthApplicationService implements
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             return Result.fail(LogoutError.MISSING_BEARER_TOKEN);
         }
-        return Result.ok(authorizationHeader.substring("Bearer ".length()).trim());
+        String token = authorizationHeader.substring("Bearer ".length()).trim();
+        if (token.isEmpty()) {
+            return Result.fail(LogoutError.MISSING_BEARER_TOKEN);
+        }
+        return Result.ok(token);
     }
 
     private String generateOtpCode() {

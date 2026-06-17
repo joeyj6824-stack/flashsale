@@ -1,13 +1,16 @@
 package com.flashsale.auth.infrastructure.adapter.in.web;
 
 import com.flashsale.auth.application.dto.LoginCommand;
+import com.flashsale.auth.application.dto.RefreshTokenCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
 import com.flashsale.auth.application.dto.VerifyOtpCommand;
 import com.flashsale.auth.application.port.in.LoginUseCase;
 import com.flashsale.auth.application.port.in.LogoutUseCase;
+import com.flashsale.auth.application.port.in.RefreshTokenUseCase;
 import com.flashsale.auth.application.port.in.RegisterUserUseCase;
 import com.flashsale.auth.application.port.in.VerifyOtpUseCase;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.LoginRequest;
+import com.flashsale.auth.infrastructure.adapter.in.web.request.RefreshTokenRequest;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.RegisterRequest;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.VerifyOtpRequest;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.ApiResponse;
@@ -29,18 +32,21 @@ public class AuthController extends BaseController {
     private final VerifyOtpUseCase verifyOtpUseCase;
     private final LoginUseCase loginUseCase;
     private final LogoutUseCase logoutUseCase;
+    private final RefreshTokenUseCase refreshTokenUseCase;
 
     public AuthController(
             ApiResponseBuilder apiResponseBuilder,
             RegisterUserUseCase registerUserUseCase,
             VerifyOtpUseCase verifyOtpUseCase,
             LoginUseCase loginUseCase,
-            LogoutUseCase logoutUseCase) {
+            LogoutUseCase logoutUseCase,
+            RefreshTokenUseCase refreshTokenUseCase) {
         super(apiResponseBuilder);
         this.registerUserUseCase = registerUserUseCase;
         this.verifyOtpUseCase = verifyOtpUseCase;
         this.loginUseCase = loginUseCase;
         this.logoutUseCase = logoutUseCase;
+        this.refreshTokenUseCase = refreshTokenUseCase;
     }
 
     @PostMapping("/register")
@@ -85,13 +91,26 @@ public class AuthController extends BaseController {
         return ok(new TokenResponse(result.value().accessToken(), result.value().refreshToken()));
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse> refresh(@RequestBody RefreshTokenRequest request) {
+        var result = refreshTokenUseCase.refresh(new RefreshTokenCommand(request.refreshToken()));
+        if (!result.isSuccess()) {
+            return switch (result.error()) {
+                case MISSING_REFRESH_TOKEN, INVALID_REFRESH_TOKEN -> badRequest(result.error());
+                case USER_NOT_FOUND -> notFound(result.error());
+            };
+        }
+        var tokens = result.value();
+        return ok(new TokenResponse(tokens.accessToken(), tokens.refreshToken()));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse> logout(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         var result = logoutUseCase.logout(authorization);
         if (!result.isSuccess()) {
             return switch (result.error()) {
-                case MISSING_BEARER_TOKEN -> unauthorized(result.error());
+                case MISSING_BEARER_TOKEN, INVALID_ACCESS_TOKEN -> unauthorized(result.error());
             };
         }
         return ok(new MessageResponse("Logged out"));
