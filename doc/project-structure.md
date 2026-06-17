@@ -72,6 +72,7 @@ services/auth-service/
 │       │   │   └── LogoutUseCase.java
 │       │   └── out/                     # Outbound ports
 │       │       ├── UserRepositoryPort.java
+│       │       ├── IdentifierExistencePort.java
 │       │       ├── OtpSenderPort.java
 │       │       ├── PasswordEncoderPort.java
 │       │       ├── TokenProviderPort.java
@@ -105,11 +106,15 @@ services/auth-service/
 │       │       │   ├── BcryptPasswordEncoderAdapter.java
 │       │       │   ├── JwtTokenProviderAdapter.java
 │       │       │   └── InMemoryTokenBlacklistAdapter.java
-│       │       └── otp/
-│       │           └── ConsoleOtpSenderAdapter.java
+│       │       ├── otp/
+│       │       │   └── ConsoleOtpSenderAdapter.java
+│       │       └── cache/
+│       │           ├── Crc32BitOffsetCalculator.java
+│       │           └── RedisIdentifierExistenceAdapter.java
 │       └── config/
 │           ├── BeanConfig.java
 │           ├── JpaConfig.java
+│           ├── RedisConfig.java
 │           └── SecurityConfig.java
 │
 └── auth-bootstrap/
@@ -131,9 +136,10 @@ services/auth-service/
 | Domain event | `domain/event/` | `UserRegisteredEvent.java` |
 | Domain port | `domain/port/` | `UserRepository.java` |
 | Use case (inbound port) | `application/port/in/` | `RegisterUserUseCase.java` |
-| Application port (outbound) | `application/port/out/` | `TokenProviderPort.java` |
+| Application port (outbound) | `application/port/out/` | `IdentifierExistencePort.java` |
 | REST adapter (inbound) | `infrastructure/adapter/in/web/` | `AuthController.java` |
 | DB adapter (outbound) | `infrastructure/adapter/out/persistence/` | `UserRepositoryAdapter.java` |
+| Cache adapter (outbound) | `infrastructure/adapter/out/cache/` | `RedisIdentifierExistenceAdapter.java` |
 | Persistence model | `infrastructure/adapter/out/persistence/` | `UserJpaEntity.java` |
 
 > **Note:** `UserJpaEntity` is a database mapping class, not a domain entity. Domain logic stays in `User.java`.
@@ -151,12 +157,31 @@ Test requests: `http/auth.http`
 
 ## Run
 
+### Local (Maven)
+
 ```bash
 cd services/auth-service/auth-bootstrap
 mvn spring-boot:run
 ```
 
+Server: `http://localhost:8081` (requires Redis on `localhost:6379`)
+
+### Docker Compose
+
+```bash
+cd environments
+docker compose up --build -d
+docker compose down
+```
+
 Server: `http://localhost:8081`
+
+Services:
+- `auth-service` — Spring Boot auth API (profile: `docker`)
+- `mariadb` — persistent database (`authdb`, user/pass: `auth`/`auth`, port `3306`)
+- `redis` — register bitmap (internal network only)
+
+Data persists in Docker volume `mariadb-data`.
 
 ## Planned Services
 

@@ -11,10 +11,12 @@ import com.flashsale.auth.application.port.out.TokenBlacklistPort;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.application.service.AuthApplicationService;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@EnableConfigurationProperties(AuthApiProperties.class)
 public class BeanConfig {
 
     @Bean

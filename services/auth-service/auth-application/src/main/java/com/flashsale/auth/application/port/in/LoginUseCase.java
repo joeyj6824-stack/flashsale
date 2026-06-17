@@ -1,8 +1,10 @@
 package com.flashsale.auth.application.port.in;
 
+import com.flashsale.auth.application.common.Result;
 import com.flashsale.auth.application.dto.LoginCommand;
+import com.flashsale.auth.application.error.LoginError;
 
 public interface LoginUseCase {
 
-    String login(LoginCommand command);
+    Result<String, LoginError> login(LoginCommand command);
 }

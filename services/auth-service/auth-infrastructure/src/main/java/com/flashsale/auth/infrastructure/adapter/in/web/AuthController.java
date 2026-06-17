@@ -13,6 +13,7 @@ import com.flashsale.auth.infrastructure.adapter.in.web.request.VerifyOtpRequest
 import com.flashsale.auth.infrastructure.adapter.in.web.response.MessageResponse;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.TokenResponse;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -27,47 +28,45 @@ public class AuthController {
     private final VerifyOtpUseCase verifyOtpUseCase;
     private final LoginUseCase loginUseCase;
     private final LogoutUseCase logoutUseCase;
+    private final UseCaseResultMapper resultMapper;
 
     public AuthController(
             RegisterUserUseCase registerUserUseCase,
             VerifyOtpUseCase verifyOtpUseCase,
             LoginUseCase loginUseCase,
-            LogoutUseCase logoutUseCase) {
+            LogoutUseCase logoutUseCase,
+            UseCaseResultMapper resultMapper) {
         this.registerUserUseCase = registerUserUseCase;
         this.verifyOtpUseCase = verifyOtpUseCase;
         this.loginUseCase = loginUseCase;
         this.logoutUseCase = logoutUseCase;
+        this.resultMapper = resultMapper;
     }
 
     @PostMapping("/register")
-    public MessageResponse register(@RequestBody RegisterRequest request) {
-        registerUserUseCase.register(new RegisterCommand(request.identifier(), request.password()));
-        return new MessageResponse("OTP sent");
+    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+        return resultMapper.toResponse(
+                registerUserUseCase.register(new RegisterCommand(request.identifier(), request.password())),
+                () -> new MessageResponse("OTP sent"));
     }
 
     @PostMapping("/verify-otp")
-    public TokenResponse verifyOtp(@RequestBody VerifyOtpRequest request) {
-        String token = verifyOtpUseCase.verify(new VerifyOtpCommand(request.identifier(), request.otp()));
-        return new TokenResponse(token);
+    public ResponseEntity<?> verifyOtp(@RequestBody VerifyOtpRequest request) {
+        var result = verifyOtpUseCase.verify(new VerifyOtpCommand(request.identifier(), request.otp()));
+        return resultMapper.toVerifyOtpResponse(result, () -> new TokenResponse(result.value()));
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@RequestBody LoginRequest request) {
-        String token = loginUseCase.login(new LoginCommand(request.identifier(), request.password()));
-        return new TokenResponse(token);
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        var result = loginUseCase.login(new LoginCommand(request.identifier(), request.password()));
+        return resultMapper.toLoginResponse(result, () -> new TokenResponse(result.value()));
     }
 
     @PostMapping("/logout")
-    public MessageResponse logout(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
-        String token = extractBearerToken(authorization);
-        logoutUseCase.logout(token);
-        return new MessageResponse("Logged out");
-    }
-
-    private String extractBearerToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            throw new IllegalArgumentException("missing bearer token");
-        }
-        return authorization.substring("Bearer ".length()).trim();
+    public ResponseEntity<?> logout(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return resultMapper.toLogoutResponse(
+                logoutUseCase.logout(authorization),
+                () -> new MessageResponse("Logged out"));
     }
 }

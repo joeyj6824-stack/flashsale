@@ -1,8 +1,14 @@
 package com.flashsale.auth.application.service;
 
+import com.flashsale.auth.application.common.Result;
 import com.flashsale.auth.application.dto.LoginCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
 import com.flashsale.auth.application.dto.VerifyOtpCommand;
+import com.flashsale.auth.application.error.LoginError;
+import com.flashsale.auth.application.error.LogoutError;
+import com.flashsale.auth.application.error.RegisterUserError;
+import com.flashsale.auth.application.error.UseCaseError;
+import com.flashsale.auth.application.error.VerifyOtpError;
 import com.flashsale.auth.application.port.in.LoginUseCase;
 import com.flashsale.auth.application.port.in.LogoutUseCase;
 import com.flashsale.auth.application.port.in.RegisterUserUseCase;
@@ -13,8 +19,7 @@ import com.flashsale.auth.application.port.out.PasswordEncoderPort;
 import com.flashsale.auth.application.port.out.TokenBlacklistPort;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
-import com.flashsale.auth.domain.exception.DuplicateUserException;
-import com.flashsale.auth.domain.exception.UserNotFoundException;
+import com.flashsale.auth.domain.exception.InvalidOtpException;
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.OtpChallenge;
 import com.flashsale.auth.domain.model.User;
@@ -57,10 +62,17 @@ public class AuthApplicationService implements
     }
 
     @Override
-    public void register(RegisterCommand command) {
-        Identifier identifier = Identifier.of(command.identifier());
+    public Result<Void, RegisterUserError> register(RegisterCommand command) {
+        Result<Identifier, RegisterUserError> identifierResult = parseIdentifier(
+                command.identifier(),
+                RegisterUserError.INVALID_IDENTIFIER);
+        if (!identifierResult.isSuccess()) {
+            return Result.fail(identifierResult.error());
+        }
+
+        Identifier identifier = identifierResult.value();
         if (identifierExistencePort.exists(identifier)) {
-            throw new DuplicateUserException("user already exists");
+            return Result.fail(RegisterUserError.USER_ALREADY_EXISTS);
         }
 
         String otpCode = generateOtpCode();
@@ -73,38 +85,90 @@ public class AuthApplicationService implements
         userRepository.save(user);
         identifierExistencePort.markRegistered(identifier);
         otpSender.sendOtp(identifier, otpCode);
+        return Result.ok(null);
     }
 
     @Override
-    public String verify(VerifyOtpCommand command) {
-        Identifier identifier = Identifier.of(command.identifier());
-        User user = userRepository.findByIdentifier(identifier)
-                .orElseThrow(() -> new UserNotFoundException("user not found"));
+    public Result<String, VerifyOtpError> verify(VerifyOtpCommand command) {
+        Result<Identifier, VerifyOtpError> identifierResult = parseIdentifier(
+                command.identifier(),
+                VerifyOtpError.INVALID_IDENTIFIER);
+        if (!identifierResult.isSuccess()) {
+            return Result.fail(identifierResult.error());
+        }
 
-        User verifiedUser = user.verifyOtp(command.otp(), Instant.now());
-        userRepository.save(verifiedUser);
-        return tokenProvider.generateToken(verifiedUser.id());
+        Identifier identifier = identifierResult.value();
+        User user = userRepository.findByIdentifier(identifier).orElse(null);
+        if (user == null) {
+            return Result.fail(VerifyOtpError.USER_NOT_FOUND);
+        }
+
+        try {
+            User verifiedUser = user.verifyOtp(command.otp(), Instant.now());
+            userRepository.save(verifiedUser);
+            return Result.ok(tokenProvider.generateToken(verifiedUser.id()));
+        } catch (InvalidOtpException exception) {
+            return Result.fail(mapOtpFailure(exception));
+        }
     }
 
     @Override
-    public String login(LoginCommand command) {
-        Identifier identifier = Identifier.of(command.identifier());
-        User user = userRepository.findByIdentifier(identifier)
-                .orElseThrow(() -> new UserNotFoundException("user not found"));
+    public Result<String, LoginError> login(LoginCommand command) {
+        Result<Identifier, LoginError> identifierResult = parseIdentifier(
+                command.identifier(),
+                LoginError.INVALID_IDENTIFIER);
+        if (!identifierResult.isSuccess()) {
+            return Result.fail(identifierResult.error());
+        }
 
+        Identifier identifier = identifierResult.value();
+        User user = userRepository.findByIdentifier(identifier).orElse(null);
+        if (user == null) {
+            return Result.fail(LoginError.USER_NOT_FOUND);
+        }
         if (!user.verified()) {
-            throw new IllegalStateException("user is not verified");
+            return Result.fail(LoginError.USER_NOT_VERIFIED);
         }
         if (!user.matchesPassword(command.password(), passwordEncoder::matches)) {
-            throw new IllegalArgumentException("invalid credentials");
+            return Result.fail(LoginError.INVALID_CREDENTIALS);
         }
 
-        return tokenProvider.generateToken(user.id());
+        return Result.ok(tokenProvider.generateToken(user.id()));
     }
 
     @Override
-    public void logout(String token) {
-        tokenBlacklist.blacklist(token);
+    public Result<Void, LogoutError> logout(String authorizationHeader) {
+        Result<String, LogoutError> tokenResult = extractBearerToken(authorizationHeader);
+        if (!tokenResult.isSuccess()) {
+            return Result.fail(tokenResult.error());
+        }
+
+        tokenBlacklist.blacklist(tokenResult.value());
+        return Result.ok(null);
+    }
+
+    private <E extends UseCaseError> Result<Identifier, E> parseIdentifier(
+            String raw,
+            E invalidError) {
+        try {
+            return Result.ok(Identifier.of(raw));
+        } catch (IllegalArgumentException exception) {
+            return Result.fail(invalidError);
+        }
+    }
+
+    private VerifyOtpError mapOtpFailure(InvalidOtpException exception) {
+        if ("otp has expired".equals(exception.getMessage())) {
+            return VerifyOtpError.OTP_EXPIRED;
+        }
+        return VerifyOtpError.INVALID_OTP;
+    }
+
+    private Result<String, LogoutError> extractBearerToken(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return Result.fail(LogoutError.MISSING_BEARER_TOKEN);
+        }
+        return Result.ok(authorizationHeader.substring("Bearer ".length()).trim());
     }
 
     private String generateOtpCode() {

@@ -1,0 +1,20 @@
+auth:
+  api:
+    expose-error-message: false
+
+spring:
+  datasource:
+    url: jdbc:mariadb://mariadb:3306/authdb
+    driver-class-name: org.mariadb.jdbc.Driver
+    username: auth
+    password: auth
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MariaDBDialect
+  flyway:
+    locations: classpath:db/migration/mariadb
+  data:
+    redis:
+      host: redis
+      port: 6379

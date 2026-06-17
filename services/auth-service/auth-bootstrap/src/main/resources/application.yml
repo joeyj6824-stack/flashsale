@@ -22,6 +22,8 @@ spring:
       port: 6379
 
 auth:
+  api:
+    expose-error-message: true
   jwt:
     secret: flashsale-auth-jwt-secret-key-32b-min
     expiration-seconds: 3600
