@@ -14,3 +14,5 @@
 
 .DS_Store
 *.log
+load-test/data/users.json
+load-test/data/users.json.tmp

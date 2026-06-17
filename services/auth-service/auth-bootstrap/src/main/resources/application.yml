@@ -34,7 +34,7 @@ auth:
     phone-bitmap-key: auth:register:phone:bitmap
   rate-limit:
     enabled: true
-    redis-key-prefix: auth:ratelimit:
+    redis-key-prefix: auth:ratelimit
     limits:
       register:
         path: /auth/register
