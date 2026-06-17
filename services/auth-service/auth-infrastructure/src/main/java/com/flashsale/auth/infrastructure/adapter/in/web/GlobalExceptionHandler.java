@@ -1,6 +1,6 @@
 package com.flashsale.auth.infrastructure.adapter.in.web;
 
-import com.flashsale.auth.infrastructure.adapter.in.web.response.ErrorResponse;
+import com.flashsale.auth.infrastructure.adapter.in.web.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -13,16 +13,24 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    private final ErrorResponseFactory errorResponseFactory;
+    private final ApiResponseBuilder apiResponseBuilder;
 
-    public GlobalExceptionHandler(ErrorResponseFactory errorResponseFactory) {
-        this.errorResponseFactory = errorResponseFactory;
+    public GlobalExceptionHandler(ApiResponseBuilder apiResponseBuilder) {
+        this.apiResponseBuilder = apiResponseBuilder;
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpectedException(Exception exception) {
+    public ResponseEntity<ApiResponse> handleUnexpectedException(Exception exception) {
         log.error("error_id=Internal001", exception);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorResponseFactory.internal(HttpStatus.INTERNAL_SERVER_ERROR));
+        ApiResponse body = apiResponseBuilder.buildInternal(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                stackTraceToString(exception));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    private String stackTraceToString(Exception exception) {
+        java.io.StringWriter writer = new java.io.StringWriter();
+        exception.printStackTrace(new java.io.PrintWriter(writer));
+        return writer.toString();
     }
 }

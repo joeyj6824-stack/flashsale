@@ -25,8 +25,9 @@ auth:
   api:
     expose-error-message: true
   jwt:
-    secret: flashsale-auth-jwt-secret-key-32b-min
-    expiration-seconds: 3600
+    secret: vsCFFSi6qbfXykLqVA61tTbvL/qvMtR14JvOfTFrNrE=
+    access-expiration-seconds: 3600
+    refresh-expiration-seconds: 604800
   register:
     bitmap-size: 100000000
     email-bitmap-key: auth:register:email:bitmap

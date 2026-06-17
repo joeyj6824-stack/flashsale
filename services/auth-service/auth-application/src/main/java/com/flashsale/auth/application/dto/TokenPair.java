@@ -1,0 +1,4 @@
+package com.flashsale.auth.application.dto;
+
+public record TokenPair(String accessToken, String refreshToken) {
+}

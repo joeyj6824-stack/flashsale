@@ -5,4 +5,8 @@ public interface UseCaseError {
     String errorId();
 
     String message();
+
+    default Object data() {
+        return null;
+    }
 }

@@ -75,7 +75,10 @@ public class User {
 
     public User verifyOtp(String otp, Instant now) {
         if (verified) {
-            return this;
+            throw new IllegalStateException("user is already verified");
+        }
+        if (otpChallenge == null) {
+            throw new IllegalStateException("otp is no longer valid");
         }
         otpChallenge.verify(otp, now);
         User verifiedUser = new User(

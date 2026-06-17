@@ -10,6 +10,7 @@ import com.flashsale.auth.application.port.in.VerifyOtpUseCase;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.LoginRequest;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.RegisterRequest;
 import com.flashsale.auth.infrastructure.adapter.in.web.request.VerifyOtpRequest;
+import com.flashsale.auth.infrastructure.adapter.in.web.response.ApiResponse;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.MessageResponse;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.TokenResponse;
 import org.springframework.http.HttpHeaders;
@@ -22,51 +23,77 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
-public class AuthController {
+public class AuthController extends BaseController {
 
     private final RegisterUserUseCase registerUserUseCase;
     private final VerifyOtpUseCase verifyOtpUseCase;
     private final LoginUseCase loginUseCase;
     private final LogoutUseCase logoutUseCase;
-    private final UseCaseResultMapper resultMapper;
 
     public AuthController(
+            ApiResponseBuilder apiResponseBuilder,
             RegisterUserUseCase registerUserUseCase,
             VerifyOtpUseCase verifyOtpUseCase,
             LoginUseCase loginUseCase,
-            LogoutUseCase logoutUseCase,
-            UseCaseResultMapper resultMapper) {
+            LogoutUseCase logoutUseCase) {
+        super(apiResponseBuilder);
         this.registerUserUseCase = registerUserUseCase;
         this.verifyOtpUseCase = verifyOtpUseCase;
         this.loginUseCase = loginUseCase;
         this.logoutUseCase = logoutUseCase;
-        this.resultMapper = resultMapper;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
-        return resultMapper.toResponse(
-                registerUserUseCase.register(new RegisterCommand(request.identifier(), request.password())),
-                () -> new MessageResponse("OTP sent"));
+    public ResponseEntity<ApiResponse> register(@RequestBody RegisterRequest request) {
+        var result = registerUserUseCase.register(
+                new RegisterCommand(request.identifier(), request.password()));
+        if (!result.isSuccess()) {
+            return switch (result.error()) {
+                case INVALID_IDENTIFIER -> badRequest(result.error());
+                case USER_ALREADY_EXISTS -> conflict(result.error());
+            };
+        }
+        return ok(new MessageResponse("OTP sent"));
     }
 
     @PostMapping("/verify-otp")
-    public ResponseEntity<?> verifyOtp(@RequestBody VerifyOtpRequest request) {
-        var result = verifyOtpUseCase.verify(new VerifyOtpCommand(request.identifier(), request.otp()));
-        return resultMapper.toVerifyOtpResponse(result, () -> new TokenResponse(result.value()));
+    public ResponseEntity<ApiResponse> verifyOtp(@RequestBody VerifyOtpRequest request) {
+        var result = verifyOtpUseCase.verify(
+                new VerifyOtpCommand(request.identifier(), request.otp()));
+        if (!result.isSuccess()) {
+            return switch (result.error()) {
+                case INVALID_IDENTIFIER, INVALID_OTP, OTP_EXPIRED, OTP_ALREADY_USED -> badRequest(result.error());
+                case USER_NOT_FOUND -> notFound(result.error());
+                case USER_ALREADY_VERIFIED -> conflict(result.error());
+            };
+        }
+        var tokens = result.value();
+        return ok(new TokenResponse(tokens.accessToken(), tokens.refreshToken()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<ApiResponse> login(@RequestBody LoginRequest request) {
         var result = loginUseCase.login(new LoginCommand(request.identifier(), request.password()));
-        return resultMapper.toLoginResponse(result, () -> new TokenResponse(result.value()));
+        if (!result.isSuccess()) {
+            return switch (result.error()) {
+                case INVALID_IDENTIFIER -> badRequest(result.error());
+                case USER_NOT_FOUND -> notFound(result.error());
+                case USER_NOT_VERIFIED -> forbidden(result.error());
+                case INVALID_CREDENTIALS -> unauthorized(result.error());
+            };
+        }
+        return ok(new TokenResponse(result.value().accessToken(), result.value().refreshToken()));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(
+    public ResponseEntity<ApiResponse> logout(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        return resultMapper.toLogoutResponse(
-                logoutUseCase.logout(authorization),
-                () -> new MessageResponse("Logged out"));
+        var result = logoutUseCase.logout(authorization);
+        if (!result.isSuccess()) {
+            return switch (result.error()) {
+                case MISSING_BEARER_TOKEN -> unauthorized(result.error());
+            };
+        }
+        return ok(new MessageResponse("Logged out"));
     }
 }

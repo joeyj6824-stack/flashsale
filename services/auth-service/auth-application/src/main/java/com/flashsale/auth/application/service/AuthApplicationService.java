@@ -3,6 +3,7 @@ package com.flashsale.auth.application.service;
 import com.flashsale.auth.application.common.Result;
 import com.flashsale.auth.application.dto.LoginCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
+import com.flashsale.auth.application.dto.TokenPair;
 import com.flashsale.auth.application.dto.VerifyOtpCommand;
 import com.flashsale.auth.application.error.LoginError;
 import com.flashsale.auth.application.error.LogoutError;
@@ -89,7 +90,7 @@ public class AuthApplicationService implements
     }
 
     @Override
-    public Result<String, VerifyOtpError> verify(VerifyOtpCommand command) {
+    public Result<TokenPair, VerifyOtpError> verify(VerifyOtpCommand command) {
         Result<Identifier, VerifyOtpError> identifierResult = parseIdentifier(
                 command.identifier(),
                 VerifyOtpError.INVALID_IDENTIFIER);
@@ -97,23 +98,33 @@ public class AuthApplicationService implements
             return Result.fail(identifierResult.error());
         }
 
+        if (command.otp() == null || !command.otp().matches("\\d{6}")) {
+            return Result.fail(VerifyOtpError.INVALID_OTP);
+        }
+
         Identifier identifier = identifierResult.value();
         User user = userRepository.findByIdentifier(identifier).orElse(null);
         if (user == null) {
             return Result.fail(VerifyOtpError.USER_NOT_FOUND);
         }
+        if (user.verified()) {
+            return Result.fail(VerifyOtpError.USER_ALREADY_VERIFIED);
+        }
+        if (user.otpChallenge() == null) {
+            return Result.fail(VerifyOtpError.OTP_ALREADY_USED);
+        }
 
         try {
             User verifiedUser = user.verifyOtp(command.otp(), Instant.now());
             userRepository.save(verifiedUser);
-            return Result.ok(tokenProvider.generateToken(verifiedUser.id()));
+            return Result.ok(tokenProvider.generateTokenPair(verifiedUser.id()));
         } catch (InvalidOtpException exception) {
             return Result.fail(mapOtpFailure(exception));
         }
     }
 
     @Override
-    public Result<String, LoginError> login(LoginCommand command) {
+    public Result<TokenPair, LoginError> login(LoginCommand command) {
         Result<Identifier, LoginError> identifierResult = parseIdentifier(
                 command.identifier(),
                 LoginError.INVALID_IDENTIFIER);
@@ -133,7 +144,7 @@ public class AuthApplicationService implements
             return Result.fail(LoginError.INVALID_CREDENTIALS);
         }
 
-        return Result.ok(tokenProvider.generateToken(user.id()));
+        return Result.ok(tokenProvider.generateTokenPair(user.id()));
     }
 
     @Override
