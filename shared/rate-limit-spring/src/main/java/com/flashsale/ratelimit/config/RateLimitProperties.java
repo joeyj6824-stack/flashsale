@@ -1,11 +1,11 @@
-package com.flashsale.auth.infrastructure.config;
+package com.flashsale.ratelimit.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@ConfigurationProperties(prefix = "auth.rate-limit")
+@ConfigurationProperties(prefix = "rate-limit")
 public class RateLimitProperties {
 
     private boolean enabled = true;

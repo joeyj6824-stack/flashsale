@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties({AuthApiProperties.class, RateLimitProperties.class})
+@EnableConfigurationProperties({AuthApiProperties.class})
 public class BeanConfig {
 
     @Bean

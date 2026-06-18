@@ -11,11 +11,9 @@ Maven monorepo using **DDD** and **Hexagonal Architecture** (ports & adapters).
 interview/
 ├── pom.xml                              # Root parent (Spring Boot BOM, Java 21)
 ├── doc/
-│   ├── Functional and Non-Functional Requirements.md
-│   ├── High-Level Design_ FlashSale Service.md
-│   └── project-structure.md
+├── shared/
+│   └── rate-limit-spring/               # Shared inbound adapter: Resilience4j rate limiting
 ├── http/
-│   └── auth.http                        # REST Client API requests
 └── services/
     └── auth-service/                    # Auth bounded context
         ├── pom.xml

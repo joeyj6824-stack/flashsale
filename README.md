@@ -92,7 +92,7 @@ curl -X POST http://localhost:8081/auth/verify-otp \
 
 ### Rate limiting
 
-Per-IP limits (Redis-backed, shared across instances):
+Per-IP limits (Resilience4j `RateLimiter`, in-process per instance via shared `shared/rate-limit-spring`):
 
 | Path | Limit / minute |
 |------|----------------|
@@ -101,6 +101,8 @@ Per-IP limits (Redis-backed, shared across instances):
 | `/auth/login` | 10 |
 | `/auth/refresh` | 10 |
 | `/auth/logout` | 30 |
+
+Limits apply per JVM instance. For a cluster-wide cap, divide `limit-for-period` by expected instance count (e.g. global 15 / 3 instances = 5 per instance).
 
 Exceeded limit returns `429` with `error_id: RateLimit001`.
 
@@ -132,6 +134,6 @@ auth-bootstrap → auth-infrastructure → auth-application → auth-domain
 
 - OTP delivery is mocked (console log).
 - Register duplicate check uses Redis bitmap (probabilistic).
-- Rate limits use Redis (multi-instance safe).
+- Rate limits use Resilience4j (per-instance; tune `limit-for-period` for cluster size).
 - JWTs remain valid until expiry; logout is client-side token discard.
 - JWT secret in `application.yml` is for local dev only; use env vars in production.
