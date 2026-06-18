@@ -107,9 +107,10 @@ sequenceDiagram
     else return -3
         FS-->>FS: Reject insufficient balance
     else return 1
-        FS->>DB: INSERT flash_sale_orders PENDING
-        Note over FS,DB: UNIQUE user_id + order_date as safety net
-        FS-->>FS: Publish PurchaseEvent
+        FS->>DB: INSERT flash_sale_orders + purchase_outbox PENDING
+        Note over FS,DB: Same txn; UNIQUE user_id + order_date as safety net
+        FS-->>C: 200 purchaseId
+        Note over FS: Outbox relay publishes order.created async
     end
 ```
 
@@ -129,10 +130,12 @@ Redis handles real-time stock and balance during the flash sale window. MariaDB 
 
 | When | DB action |
 |------|-----------|
-| After Lua returns 1 | INSERT order with status PENDING |
+| After Lua returns 1 | INSERT order + `purchase_outbox` (`status=PENDING`) in one txn |
 | On duplicate user/day (Redis miss edge case) | UNIQUE constraint rejects insert |
-| After inventory consumer | UPDATE order status to COMPLETED |
-| Balance sync | Deferred — reconcile `user_balances` later |
+| Outbox relay publishes | UPDATE outbox `status=PUBLISHED` |
+| After inventory consumer ack | UPDATE outbox `status=COMPLETED` |
+| Consumer DLQ / permanent failure | UPDATE outbox `status=FAILED`; compensate Redis sold -1 |
+| Balance sync | Consumer deducts `user_balances`; Redis is hot-path authority |
 
 `flash_sale_products.available_quantity` in DB is not the hot-path counter during the sale; Redis is authoritative for live stock.
 

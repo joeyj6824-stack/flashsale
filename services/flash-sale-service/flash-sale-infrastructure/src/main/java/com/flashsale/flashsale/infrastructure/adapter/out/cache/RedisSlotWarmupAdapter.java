@@ -10,8 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -68,7 +66,6 @@ public class RedisSlotWarmupAdapter {
             redisTemplate.expire(soldKey, ttl);
             redisTemplate.expire(warmedKey, ttl);
         }
-        redisTemplate.expire(redisKeyFactory.dailyKey(LocalDate.now(ZoneOffset.UTC)), Duration.ofHours(48));
         return true;
     }
 

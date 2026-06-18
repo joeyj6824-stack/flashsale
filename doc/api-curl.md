@@ -49,7 +49,7 @@ docker compose -f environments/docker-compose.yml logs auth-service | grep "OTP 
 ```bash
 curl -s -X POST http://localhost:8081/auth/verify-otp \
   -H "Content-Type: application/json" \
-  -d '{"identifier":"user@example.com","otp":"123456"}' | jq
+  -d '{"identifier":"user@example.com","otp":"092120"}' | jq
 ```
 
 Response `data.accessToken` and `data.refreshToken` are the JWT pair.
@@ -105,7 +105,7 @@ User must complete `verify-otp` first (`verified = true`). Unverified users get 
 
 ```bash
 export INTERNAL_API_KEY=dev-internal-api-key
-export USER_ID="<user-uuid-from-verify-otp-or-jwt-sub>"
+export USER_ID="b78ecf93-7801-4ca2-a719-0e81a6dec3c3"
 
 curl -s -X POST http://localhost:8081/auth/internal/balance/increment \
   -H "Content-Type: application/json" \
@@ -158,6 +158,8 @@ Example success `data`:
 ### Purchase (auth required)
 
 ```bash
+export TOKEN="eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJiNzhlY2Y5My03ODAxLTRjYTItYTcxOS0wZTgxYTZkZWMzYzMiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3ODE3NzY5NjEsImV4cCI6MTc4MTc4MDU2MX0.B_OuBdzKJoc2anPG6QqfxVJng9t3crNfGqnag9Eic24"
+
 curl -s -X POST http://localhost:8082/flashsale/purchase \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \

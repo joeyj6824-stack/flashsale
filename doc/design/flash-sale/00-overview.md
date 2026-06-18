@@ -19,7 +19,7 @@ Modular system design for the flash sale platform. Each step is a separate docum
 | 2 | [02-config-cache-guava.md](02-config-cache-guava.md) | Guava config cache, multi-instance |
 | 3 | [03-redis-distributed-stock.md](03-redis-distributed-stock.md) | Redis HINCRBY, Lua, slot warmup, balance |
 | 4 | [04-inventory-sync-options.md](04-inventory-sync-options.md) | Redis List vs RabbitMQ vs Kafka |
-| 5 | [05-inventory-consumer.md](05-inventory-consumer.md) | Idempotent inventory consumer |
+| 5 | [05-inventory-consumer.md](05-inventory-consumer.md) | Outbox relay, idempotent inventory consumer, compensation |
 
 ## Service Boundaries
 
@@ -89,11 +89,13 @@ sequenceDiagram
     alt sold out daily limit or insufficient balance
         FS-->>C: 409 Conflict
     else success
-        FS->>DB: INSERT order PENDING
-        FS->>Q: Publish PurchaseEvent
-        FS-->>C: 200 orderId
+        FS->>DB: INSERT order + purchase_outbox PENDING
+        FS-->>C: 200 purchaseId
+        FS->>Q: Outbox relay publishes order.created
         Q->>INV: Consume event
-        INV->>DB: Decrement global_quantity
+        INV->>DB: Decrement global_quantity + user_balances
+        INV-->>FS: Ack or DLQ
+        FS->>FS: Outbox COMPLETED or FAILED (compensate sold on FAILED)
     end
 ```
 

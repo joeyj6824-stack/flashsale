@@ -22,6 +22,10 @@ public class UserBalanceJpaEntity {
     protected UserBalanceJpaEntity() {
     }
 
+    public void setBalance(BigDecimal balance) {
+        this.balance = balance;
+    }
+
     public UUID getUserId() {
         return userId;
     }

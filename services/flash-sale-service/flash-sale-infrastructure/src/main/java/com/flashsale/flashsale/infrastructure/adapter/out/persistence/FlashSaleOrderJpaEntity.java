@@ -35,6 +35,10 @@ public class FlashSaleOrderJpaEntity {
     @Column(nullable = false)
     private String status;
 
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

@@ -11,4 +11,8 @@ public final class MoneyMinorUnits {
     public static long toMinorUnits(BigDecimal amount) {
         return amount.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
+
+    public static BigDecimal fromMinorUnits(long minorUnits) {
+        return BigDecimal.valueOf(minorUnits).movePointLeft(2);
+    }
 }

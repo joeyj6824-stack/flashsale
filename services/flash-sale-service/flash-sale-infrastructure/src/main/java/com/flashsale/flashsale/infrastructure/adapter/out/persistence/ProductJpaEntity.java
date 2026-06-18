@@ -27,6 +27,10 @@ public class ProductJpaEntity {
     protected ProductJpaEntity() {
     }
 
+    public int getGlobalQuantity() {
+        return globalQuantity;
+    }
+
     public UUID getId() {
         return id;
     }

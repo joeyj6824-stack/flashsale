@@ -5,7 +5,7 @@ import com.flashsale.application.error.UseCaseError;
 public enum PurchaseError implements UseCaseError {
     NO_ACTIVE_SLOT("Purchase001", "no active flash sale slot"),
     PRODUCT_NOT_IN_SLOT("Purchase002", "product not in active flash sale"),
-    DAILY_LIMIT_REACHED("Purchase003", "daily purchase limit reached"),
+    DAILY_QUOTA_EXCEEDED("Purchase003", "daily purchase quota exceeded"),
     SOLD_OUT("Purchase004", "product sold out"),
     INSUFFICIENT_BALANCE("Purchase005", "insufficient balance"),
     RESERVE_UNAVAILABLE("Purchase006", "reservation service unavailable"),

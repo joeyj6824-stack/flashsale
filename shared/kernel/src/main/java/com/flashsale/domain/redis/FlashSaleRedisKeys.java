@@ -22,7 +22,7 @@ public final class FlashSaleRedisKeys {
         return SLOT_PREFIX + slotId + ":WARMED";
     }
 
-    public static String userDaily(String yyyyMmDd) {
-        return USER_PREFIX + yyyyMmDd;
+    public static String userQuota(String userId) {
+        return USER_PREFIX + "QUOTA:" + userId;
     }
 }

@@ -6,6 +6,7 @@ import com.flashsale.flashsale.application.port.out.StockReservePort;
 import com.flashsale.flashsale.domain.model.FlashSaleId;
 import com.flashsale.flashsale.domain.model.ProductId;
 import com.flashsale.domain.model.UserId;
+import com.flashsale.flashsale.infrastructure.config.FlashSaleQuotaProperties;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -23,12 +26,17 @@ public class RedisStockAdapter implements StockReservePort, StockQueryPort {
 
     private final StringRedisTemplate redisTemplate;
     private final RedisKeyFactory redisKeyFactory;
+    private final FlashSaleQuotaProperties flashSaleQuotaProperties;
     private final DefaultRedisScript<Long> reserveScript;
     private final DefaultRedisScript<Long> compensateScript;
 
-    public RedisStockAdapter(StringRedisTemplate redisTemplate, RedisKeyFactory redisKeyFactory) {
+    public RedisStockAdapter(
+            StringRedisTemplate redisTemplate,
+            RedisKeyFactory redisKeyFactory,
+            FlashSaleQuotaProperties flashSaleQuotaProperties) {
         this.redisTemplate = redisTemplate;
         this.redisKeyFactory = redisKeyFactory;
+        this.flashSaleQuotaProperties = flashSaleQuotaProperties;
         this.reserveScript = script("redis/purchase-reserve.lua");
         this.compensateScript = script("redis/purchase-compensate.lua");
     }
@@ -45,11 +53,13 @@ public class RedisStockAdapter implements StockReservePort, StockQueryPort {
                     List.of(
                             redisKeyFactory.soldKey(slotId),
                             redisKeyFactory.limitKey(slotId),
-                            redisKeyFactory.dailyKey(LocalDate.now(ZoneOffset.UTC)),
-                            redisKeyFactory.balanceKey()),
+                            redisKeyFactory.balanceKey(),
+                            redisKeyFactory.userQuotaKey(userId)),
                     productId.toString(),
                     userId.toString(),
-                    String.valueOf(priceMinorUnits));
+                    String.valueOf(priceMinorUnits),
+                    String.valueOf(flashSaleQuotaProperties.getDailyLimit()),
+                    String.valueOf(secondsUntilUtcMidnight()));
             return mapReserveResult(result);
         } catch (RedisConnectionFailureException exception) {
             return ReserveOutcome.UNAVAILABLE;
@@ -65,9 +75,9 @@ public class RedisStockAdapter implements StockReservePort, StockQueryPort {
         redisTemplate.execute(
                 compensateScript,
                 List.of(
-                        redisKeyFactory.dailyKey(LocalDate.now(ZoneOffset.UTC)),
                         redisKeyFactory.soldKey(slotId),
-                        redisKeyFactory.balanceKey()),
+                        redisKeyFactory.balanceKey(),
+                        redisKeyFactory.userQuotaKey(userId)),
                 productId.toString(),
                 userId.toString(),
                 String.valueOf(priceMinorUnits));
@@ -88,11 +98,19 @@ public class RedisStockAdapter implements StockReservePort, StockQueryPort {
         }
         return switch (result.intValue()) {
             case 1 -> ReserveOutcome.SUCCESS;
-            case -1 -> ReserveOutcome.DAILY_LIMIT_REACHED;
+            case -1 -> ReserveOutcome.DAILY_QUOTA_EXCEEDED;
             case -2 -> ReserveOutcome.SOLD_OUT;
             case -3 -> ReserveOutcome.INSUFFICIENT_BALANCE;
             default -> ReserveOutcome.UNAVAILABLE;
         };
+    }
+
+    private static long secondsUntilUtcMidnight() {
+        Instant now = Instant.now();
+        Instant midnight = LocalDate.now(ZoneOffset.UTC).plusDays(1)
+                .atStartOfDay()
+                .toInstant(ZoneOffset.UTC);
+        return Math.max(1, Duration.between(now, midnight).getSeconds());
     }
 
     private static DefaultRedisScript<Long> script(String path) {
