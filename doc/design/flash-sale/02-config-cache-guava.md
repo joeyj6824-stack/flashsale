@@ -10,6 +10,7 @@ And avoid to serialize and deserialize
 | slotId, name, startTime, endTime | flash_sales | Yes |
 | productId, salePrice, originalQuantity | flash_sale_products | Yes |
 | remaining stock (sold count) | Redis | No — see step 03 |
+| user balance | Redis | No — see step 03 |
 | user purchase history | Redis + DB | No |
 
 Source of truth for config remains the database. Guava is a read-through cache only.
@@ -20,7 +21,7 @@ Source of truth for config remains the database. Guava is a read-through cache o
 flowchart LR
     API[GET current / purchase] --> Guava[Guava LoadingCache]
     Guava -->|cache miss or refresh| DB[(flash_sales + flash_sale_products)]
-    Guava -->|enrich stock| Redis[(Redis sold/limit hashes)]
+    Guava -->|enrich stock and balance| Redis[(Redis sold/limit/balance hashes)]
 ```
 
 ### Guava configuration (editable)
@@ -46,6 +47,7 @@ Each Flash Sale instance maintains its own Guava cache.
 |---------|----------------------|--------|
 | Slot metadata (products, prices) | Yes | Same DB data on all instances; brief staleness tolerable |
 | Stock counts | No | Must use shared Redis (step 03) |
+| User balance | No | Must use shared Redis (step 03) |
 | Purchase decisions | No | Must use shared Redis Lua script (step 03) |
 | JWT validation | Yes | Stateless; secret shared across instances |
 
@@ -61,9 +63,9 @@ sequenceDiagram
     participant R as Redis
 
     loop every 30s on any instance
-        S->>DB: Find slot becoming active
+        S->>DB: Find slot becoming active + user balances
         alt new slot detected
-            S->>R: Warmup limit/sold hashes (SETNX guard)
+            S->>R: Warmup limit/sold/balance hashes (SETNX guard)
             S->>G: Invalidate / refresh cache
         end
     end
@@ -71,13 +73,13 @@ sequenceDiagram
 
 When a new slot becomes active:
 
-1. Scheduler (any instance) loads config from DB.
+1. Scheduler (any instance) loads config and user balances from DB.
 2. Redis warmup runs (step 03) with idempotent SETNX guard.
 3. Guava cache invalidates or reloads on next access.
 
 ## What Guava Does NOT Do
 
-- Does not store or decrement stock.
+- Does not store or decrement stock or balance.
 - Does not enforce daily user limit.
 - Does not replace DB for config management (admin changes still go to DB).
 

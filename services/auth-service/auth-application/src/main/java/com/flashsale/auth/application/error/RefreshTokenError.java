@@ -1,5 +1,7 @@
 package com.flashsale.auth.application.error;
 
+import com.flashsale.application.error.UseCaseError;
+
 public enum RefreshTokenError implements UseCaseError {
 
     MISSING_REFRESH_TOKEN("Refresh001", "missing refresh token"),

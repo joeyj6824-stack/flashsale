@@ -4,16 +4,17 @@ auth:
 
 spring:
   datasource:
-    url: jdbc:mariadb://mariadb:3306/authdb
+    url: jdbc:mariadb://mariadb:3306/ecommerce
     driver-class-name: org.mariadb.jdbc.Driver
-    username: auth
-    password: auth
+    username: ecommerce
+    password: ecommerce
   jpa:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MariaDBDialect
   flyway:
-    locations: classpath:db/migration/mariadb
+    locations: classpath:db/migration
+    table: flyway_schema_history_auth
   data:
     redis:
       host: redis

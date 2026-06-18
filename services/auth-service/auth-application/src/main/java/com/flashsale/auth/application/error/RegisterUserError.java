@@ -1,5 +1,7 @@
 package com.flashsale.auth.application.error;
 
+import com.flashsale.application.error.UseCaseError;
+
 public enum RegisterUserError implements UseCaseError {
 
     INVALID_IDENTIFIER("Register001", "identifier must be a valid email or phone number"),

@@ -1,5 +1,7 @@
 package com.flashsale.auth.domain.model;
 
+import com.flashsale.domain.model.UserId;
+
 import java.math.BigDecimal;
 import java.util.Objects;
 

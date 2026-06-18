@@ -3,7 +3,7 @@ package com.flashsale.auth.infrastructure.adapter.out.persistence;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.User;
-import com.flashsale.auth.domain.model.UserId;
+import com.flashsale.domain.model.UserId;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;

@@ -3,9 +3,9 @@ services:
     image: mariadb:11
     environment:
       MARIADB_ROOT_PASSWORD: root
-      MARIADB_DATABASE: authdb
-      MARIADB_USER: auth
-      MARIADB_PASSWORD: auth
+      MARIADB_DATABASE: ecommerce
+      MARIADB_USER: ecommerce
+      MARIADB_PASSWORD: ecommerce
     ports:
       - "3306:3306"
     volumes:
@@ -25,7 +25,7 @@ services:
       timeout: 3s
       retries: 5
     ports:
-      - "6379:6379"
+      - "6380:6379"
 
   auth-service:
     build:
@@ -40,6 +40,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    restart: unless-stopped
+
+  flash-sale-service:
+    build:
+      context: ..
+      dockerfile: environments/Dockerfile.flash-sale
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    restart: unless-stopped
 
 volumes:
   mariadb-data:

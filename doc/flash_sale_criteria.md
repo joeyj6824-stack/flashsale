@@ -16,7 +16,7 @@ APIs:
 Get the list of products currently in flash sale at the current time
 Allow users to purchase products only within a valid time slot
 Assumptions:
-Users already have sufficient balance in the system
+Users have a pre-existing balance in the system; balance is enforced on the purchase hot path via Redis (DB reconciliation deferred).
 Mandatory constraints:
 Do not sell more than the configured quantity
 Each user is allowed to purchase only one flash sale product per day

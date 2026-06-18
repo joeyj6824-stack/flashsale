@@ -2,6 +2,7 @@ package com.flashsale.auth.domain.model;
 
 import com.flashsale.auth.domain.event.UserRegisteredEvent;
 import com.flashsale.auth.domain.event.UserVerifiedEvent;
+import com.flashsale.domain.model.UserId;
 
 import java.time.Instant;
 import java.util.ArrayList;

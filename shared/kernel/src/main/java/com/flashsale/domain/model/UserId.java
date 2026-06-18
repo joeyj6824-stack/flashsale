@@ -1,4 +1,4 @@
-package com.flashsale.auth.domain.model;
+package com.flashsale.domain.model;
 
 import java.util.Objects;
 import java.util.UUID;

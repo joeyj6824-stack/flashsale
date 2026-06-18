@@ -1,6 +1,6 @@
 package com.flashsale.auth.infrastructure.adapter.in.web;
 
-import com.flashsale.auth.application.error.UseCaseError;
+import com.flashsale.application.error.UseCaseError;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.ApiResponse;
 import com.flashsale.auth.infrastructure.config.AuthApiProperties;
 import org.springframework.stereotype.Component;

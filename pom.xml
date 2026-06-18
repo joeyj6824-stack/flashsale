@@ -18,18 +18,26 @@
     <name>flashsale-platform</name>
 
     <modules>
+        <module>shared/kernel</module>
         <module>shared/rate-limit-spring</module>
         <module>services/auth-service</module>
+        <module>services/flash-sale-service</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
         <jjwt.version>0.12.6</jjwt.version>
         <resilience4j.version>2.2.0</resilience4j.version>
+        <guava.version>33.3.1-jre</guava.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.flashsale</groupId>
+                <artifactId>kernel</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.flashsale</groupId>
                 <artifactId>rate-limit-spring</artifactId>
@@ -39,6 +47,11 @@
                 <groupId>io.github.resilience4j</groupId>
                 <artifactId>resilience4j-ratelimiter</artifactId>
                 <version>${resilience4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>

@@ -1,5 +1,7 @@
 package com.flashsale.auth.application.error;
 
+import com.flashsale.application.error.UseCaseError;
+
 public enum LogoutError implements UseCaseError {
 
     MISSING_BEARER_TOKEN("Logout001", "missing bearer token"),

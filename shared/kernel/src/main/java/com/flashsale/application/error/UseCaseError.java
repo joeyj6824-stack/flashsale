@@ -1,4 +1,4 @@
-package com.flashsale.auth.application.error;
+package com.flashsale.application.error;
 
 public interface UseCaseError {
 

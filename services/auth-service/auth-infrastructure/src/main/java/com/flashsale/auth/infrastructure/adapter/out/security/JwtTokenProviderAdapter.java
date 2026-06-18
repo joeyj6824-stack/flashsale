@@ -2,7 +2,7 @@ package com.flashsale.auth.infrastructure.adapter.out.security;
 
 import com.flashsale.auth.application.dto.TokenPair;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
-import com.flashsale.auth.domain.model.UserId;
+import com.flashsale.domain.model.UserId;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;

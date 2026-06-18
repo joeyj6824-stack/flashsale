@@ -2,7 +2,7 @@ package com.flashsale.auth.application.port.out;
 
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.User;
-import com.flashsale.auth.domain.model.UserId;
+import com.flashsale.domain.model.UserId;
 
 import java.util.Optional;
 

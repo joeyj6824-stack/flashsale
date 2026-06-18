@@ -1,6 +1,6 @@
-package com.flashsale.auth.application.common;
+package com.flashsale.application.common;
 
-import com.flashsale.auth.application.error.UseCaseError;
+import com.flashsale.application.error.UseCaseError;
 
 public sealed interface Result<S, E extends UseCaseError> permits Result.Success, Result.Failure {
 

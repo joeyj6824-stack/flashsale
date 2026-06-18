@@ -1,6 +1,6 @@
 package com.flashsale.auth.infrastructure.adapter.in.web.security;
 
-import com.flashsale.auth.domain.model.UserId;
+import com.flashsale.domain.model.UserId;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 

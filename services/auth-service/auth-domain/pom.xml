@@ -13,4 +13,11 @@
     <artifactId>auth-domain</artifactId>
     <name>auth-domain</name>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.flashsale</groupId>
+            <artifactId>kernel</artifactId>
+        </dependency>
+    </dependencies>
+
 </project>

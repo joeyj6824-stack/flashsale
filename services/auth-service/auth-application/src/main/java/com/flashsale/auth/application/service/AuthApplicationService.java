@@ -1,6 +1,6 @@
 package com.flashsale.auth.application.service;
 
-import com.flashsale.auth.application.common.Result;
+import com.flashsale.application.common.Result;
 import com.flashsale.auth.application.dto.LoginCommand;
 import com.flashsale.auth.application.dto.RefreshTokenCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
@@ -10,7 +10,7 @@ import com.flashsale.auth.application.error.LoginError;
 import com.flashsale.auth.application.error.LogoutError;
 import com.flashsale.auth.application.error.RefreshTokenError;
 import com.flashsale.auth.application.error.RegisterUserError;
-import com.flashsale.auth.application.error.UseCaseError;
+import com.flashsale.application.error.UseCaseError;
 import com.flashsale.auth.application.error.VerifyOtpError;
 import com.flashsale.auth.application.port.in.LoginUseCase;
 import com.flashsale.auth.application.port.in.LogoutUseCase;
@@ -26,7 +26,7 @@ import com.flashsale.auth.domain.exception.InvalidOtpException;
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.OtpChallenge;
 import com.flashsale.auth.domain.model.User;
-import com.flashsale.auth.domain.model.UserId;
+import com.flashsale.domain.model.UserId;
 
 import java.security.SecureRandom;
 import java.time.Instant;
