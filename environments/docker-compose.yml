@@ -35,6 +35,7 @@ services:
       - "8081:8081"
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      AUTH_INTERNAL_API_KEY: dev-internal-api-key
     depends_on:
       mariadb:
         condition: service_healthy

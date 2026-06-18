@@ -2,12 +2,12 @@ package com.flashsale.flashsale.infrastructure.adapter.out.persistence;
 
 import com.flashsale.flashsale.application.dto.FlashSaleProductView;
 import com.flashsale.flashsale.application.dto.FlashSaleSlotView;
+import com.flashsale.domain.model.MoneyMinorUnits;
 import com.flashsale.flashsale.domain.model.FlashSaleId;
 import com.flashsale.flashsale.domain.model.ProductId;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +45,7 @@ public class FlashSaleSlotLoader {
                     productName,
                     item.getSalePrice(),
                     item.getOriginalQuantity(),
-                    toMinorUnits(item.getSalePrice())));
+                    MoneyMinorUnits.toMinorUnits(item.getSalePrice())));
         }
         return new FlashSaleSlotView(
                 FlashSaleId.of(slot.getId()),
@@ -55,7 +55,4 @@ public class FlashSaleSlotLoader {
                 products);
     }
 
-    public static long toMinorUnits(BigDecimal amount) {
-        return amount.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
-    }
 }

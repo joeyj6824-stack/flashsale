@@ -91,6 +91,45 @@ curl -s -X POST http://localhost:8081/auth/logout \
   -H "Authorization: Bearer $TOKEN" | jq
 ```
 
+### Internal balance increment (admin)
+
+Credits a **verified** user's balance in MariaDB (`user_balances`) and Redis (`fs:user:balance`). Requires internal API key header — **not** a user JWT:
+
+```bash
+export INTERNAL_API_KEY=dev-internal-api-key
+```
+
+After pulling new code, rebuild auth-service: `docker compose up -d --build auth-service`.
+
+User must complete `verify-otp` first (`verified = true`). Unverified users get `409 Balance003`.
+
+```bash
+export INTERNAL_API_KEY=dev-internal-api-key
+export USER_ID="<user-uuid-from-verify-otp-or-jwt-sub>"
+
+curl -s -X POST http://localhost:8081/auth/internal/balance/increment \
+  -H "Content-Type: application/json" \
+  -H "X-Internal-Api-Key: $INTERNAL_API_KEY" \
+  -d "{\"userId\":\"$USER_ID\",\"amount\":500.00,\"currency\":\"VND\"}" | jq
+```
+
+Example success `data`:
+
+```json
+{
+  "userId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  "balance": 500.00,
+  "currency": "VND"
+}
+```
+
+| HTTP | error_id | Meaning |
+|------|----------|---------|
+| 401 | Internal001 | Missing or invalid `X-Internal-Api-Key` |
+| 400 | Balance001 | Invalid userId or amount |
+| 404 | Balance002 | User not found |
+| 409 | Balance003 | User not verified (complete OTP first) |
+
 ---
 
 ## Flash sale service (`8082`)
@@ -200,20 +239,26 @@ User B (`bbbbbbbb-...`, 10 VND) can buy Earbuds (19.99) but not Phone (99.99).
 # 1. Catalog
 curl -s http://localhost:8082/flashsale/current | jq
 
-# 2. Register + verify (or use seeded JWT above)
+# 2. Register + verify (get USER_ID from JWT sub or DB)
 curl -s -X POST http://localhost:8081/auth/register \
   -H "Content-Type: application/json" \
   -d '{"identifier":"buyer@example.com","password":"password123"}' | jq
 
-# OTP from logs, then verify → get TOKEN
+# OTP from logs, then verify → get TOKEN and USER_ID from data.accessToken payload (sub)
 
-# 3. Purchase
+# 3. Credit balance (verified user only)
+curl -s -X POST http://localhost:8081/auth/internal/balance/increment \
+  -H "Content-Type: application/json" \
+  -H "X-Internal-Api-Key: dev-internal-api-key" \
+  -d "{\"userId\":\"$USER_ID\",\"amount\":500.00}" | jq
+
+# 4. Purchase
 curl -s -X POST http://localhost:8082/flashsale/purchase \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"productId":"11111111-1111-1111-1111-111111111101"}' | jq
 
-# 4. Confirm stock dropped
+# 5. Confirm stock dropped
 curl -s http://localhost:8082/flashsale/current | jq
 ```
 

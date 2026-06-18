@@ -2,7 +2,7 @@ package com.flashsale.flashsale.infrastructure.adapter.out.cache;
 
 import com.flashsale.flashsale.application.dto.FlashSaleProductView;
 import com.flashsale.flashsale.application.dto.FlashSaleSlotView;
-import com.flashsale.flashsale.infrastructure.adapter.out.persistence.FlashSaleSlotLoader;
+import com.flashsale.domain.model.MoneyMinorUnits;
 import com.flashsale.flashsale.infrastructure.adapter.out.persistence.UserBalanceJpaEntity;
 import com.flashsale.flashsale.infrastructure.adapter.out.persistence.UserBalanceJpaRepository;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -33,13 +33,19 @@ public class RedisSlotWarmupAdapter {
 
     public boolean warmupIfNeeded(FlashSaleSlotView slot) {
         String warmedKey = redisKeyFactory.warmedKey(slot.slotId());
+        String limitKey = redisKeyFactory.limitKey(slot.slotId());
+        String soldKey = redisKeyFactory.soldKey(slot.slotId());
+
+        if (isAlreadyWarmed(warmedKey, limitKey)) {
+            return false;
+        }
+        clearStaleWarmupGuard(warmedKey, limitKey);
+
         Boolean won = redisTemplate.opsForValue().setIfAbsent(warmedKey, "1");
         if (!Boolean.TRUE.equals(won)) {
             return false;
         }
 
-        String limitKey = redisKeyFactory.limitKey(slot.slotId());
-        String soldKey = redisKeyFactory.soldKey(slot.slotId());
         redisTemplate.delete(limitKey);
         redisTemplate.delete(soldKey);
 
@@ -50,7 +56,7 @@ public class RedisSlotWarmupAdapter {
 
         Map<String, String> balances = new HashMap<>();
         for (UserBalanceJpaEntity balance : userBalanceJpaRepository.findAll()) {
-            balances.put(balance.getUserId().toString(), String.valueOf(FlashSaleSlotLoader.toMinorUnits(balance.getBalance())));
+            balances.put(balance.getUserId().toString(), String.valueOf(MoneyMinorUnits.toMinorUnits(balance.getBalance())));
         }
         if (!balances.isEmpty()) {
             redisTemplate.opsForHash().putAll(redisKeyFactory.balanceKey(), balances);
@@ -64,5 +70,17 @@ public class RedisSlotWarmupAdapter {
         }
         redisTemplate.expire(redisKeyFactory.dailyKey(LocalDate.now(ZoneOffset.UTC)), Duration.ofHours(48));
         return true;
+    }
+
+    private boolean isAlreadyWarmed(String warmedKey, String limitKey) {
+        return Boolean.TRUE.equals(redisTemplate.hasKey(warmedKey))
+                && Boolean.TRUE.equals(redisTemplate.hasKey(limitKey));
+    }
+
+    private void clearStaleWarmupGuard(String warmedKey, String limitKey) {
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(warmedKey))
+                && !Boolean.TRUE.equals(redisTemplate.hasKey(limitKey))) {
+            redisTemplate.delete(warmedKey);
+        }
     }
 }

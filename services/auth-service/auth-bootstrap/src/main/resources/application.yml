@@ -36,6 +36,8 @@ auth:
     bitmap-size: 100000000
     email-bitmap-key: auth:register:email:bitmap
     phone-bitmap-key: auth:register:phone:bitmap
+  internal:
+    api-key: dev-internal-api-key
 rate-limit:
   enabled: true
   limits:
