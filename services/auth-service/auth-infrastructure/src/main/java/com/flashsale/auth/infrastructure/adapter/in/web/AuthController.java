@@ -16,6 +16,8 @@ import com.flashsale.auth.infrastructure.adapter.in.web.request.VerifyOtpRequest
 import com.flashsale.auth.infrastructure.adapter.in.web.response.ApiResponse;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.MessageResponse;
 import com.flashsale.auth.infrastructure.adapter.in.web.response.TokenResponse;
+import com.flashsale.auth.infrastructure.config.OpenApiConfig;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -105,6 +107,7 @@ public class AuthController extends BaseController {
     }
 
     @PostMapping("/logout")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public ResponseEntity<ApiResponse> logout(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         var result = logoutUseCase.logout(authorization);

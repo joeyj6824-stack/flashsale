@@ -16,7 +16,8 @@ docker compose up -d --build
 | Auth | `http://localhost:8081` |
 | Flash sale | `http://localhost:8082` |
 | MariaDB | `localhost:3306` (db: `ecommerce`, user/pass: `ecommerce`) |
-| Redis (host) | `localhost:6380` (containers use `redis:6379` internally) |
+| Redis Sentinel (host) | `localhost:26379`, `26380`, `26381` (master name: `mymaster`) |
+| Redis master (debug) | `localhost:6380` |
 
 Reset database after schema changes:
 
@@ -271,7 +272,7 @@ curl -s http://localhost:8082/flashsale/current | jq
 Start infra only:
 
 ```bash
-cd environments && docker compose up -d mariadb redis
+cd environments && docker compose up -d mariadb redis-master redis-replica redis-sentinel-1 redis-sentinel-2 redis-sentinel-3
 ```
 
 Build and run JARs:
@@ -283,4 +284,4 @@ java -jar services/auth-service/auth-bootstrap/target/auth-bootstrap-0.0.1-SNAPS
 java -jar services/flash-sale-service/flash-sale-bootstrap/target/flash-sale-bootstrap-0.0.1-SNAPSHOT.jar
 ```
 
-Local `application.yml` uses MariaDB `localhost:3306/ecommerce` and Redis `localhost:6379`. If Redis is mapped to `6380` on the host via Docker, either change `spring.data.redis.port` to `6380` or run Redis on `6379`.
+Local `application.yml` connects to MariaDB `localhost:3306/ecommerce` and Redis Sentinel on `localhost:26379–26381`.

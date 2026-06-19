@@ -16,16 +16,98 @@ services:
       timeout: 5s
       retries: 10
 
-  redis:
+  redis-master:
     image: redis:7-alpine
-    command: redis-server --save "" --appendonly no
+    command: redis-server /usr/local/etc/redis/master.conf
+    volumes:
+      - ./redis/master.conf:/usr/local/etc/redis/master.conf:ro
+    ports:
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
+
+  redis-replica:
+    image: redis:7-alpine
+    command: redis-server /usr/local/etc/redis/replica.conf
+    volumes:
+      - ./redis/replica.conf:/usr/local/etc/redis/replica.conf:ro
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis-sentinel-1:
+    image: redis:7-alpine
+    command: >
+      sh -c 'until getent hosts redis-master; do sleep 1; done;
+      cp /usr/local/etc/redis/sentinel.conf /tmp/sentinel.conf &&
+      redis-sentinel /tmp/sentinel.conf'
+    volumes:
+      - ./redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf:ro
     ports:
-      - "6380:6379"
+      - "26379:26379"
+    depends_on:
+      redis-master:
+        condition: service_healthy
+      redis-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "sentinel", "master", "mymaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis-sentinel-2:
+    image: redis:7-alpine
+    command: >
+      sh -c 'until getent hosts redis-master; do sleep 1; done;
+      cp /usr/local/etc/redis/sentinel.conf /tmp/sentinel.conf &&
+      redis-sentinel /tmp/sentinel.conf'
+    volumes:
+      - ./redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf:ro
+    ports:
+      - "26380:26379"
+    depends_on:
+      redis-master:
+        condition: service_healthy
+      redis-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "sentinel", "master", "mymaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis-sentinel-3:
+    image: redis:7-alpine
+    command: >
+      sh -c 'until getent hosts redis-master; do sleep 1; done;
+      cp /usr/local/etc/redis/sentinel.conf /tmp/sentinel.conf &&
+      redis-sentinel /tmp/sentinel.conf'
+    volumes:
+      - ./redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf:ro
+    ports:
+      - "26381:26379"
+    depends_on:
+      redis-master:
+        condition: service_healthy
+      redis-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "sentinel", "master", "mymaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   rabbitmq:
     image: rabbitmq:3.11-management-alpine
@@ -50,7 +132,11 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
-      redis:
+      redis-sentinel-1:
+        condition: service_healthy
+      redis-sentinel-2:
+        condition: service_healthy
+      redis-sentinel-3:
         condition: service_healthy
     restart: unless-stopped
 
@@ -65,7 +151,11 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
-      redis:
+      redis-sentinel-1:
+        condition: service_healthy
+      redis-sentinel-2:
+        condition: service_healthy
+      redis-sentinel-3:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

@@ -11,6 +11,8 @@ import com.flashsale.flashsale.infrastructure.adapter.in.web.response.ApiRespons
 import com.flashsale.flashsale.infrastructure.adapter.in.web.response.CurrentProductResponse;
 import com.flashsale.flashsale.infrastructure.adapter.in.web.response.PurchaseResponse;
 import com.flashsale.flashsale.infrastructure.adapter.in.web.security.JwtAuthentication;
+import com.flashsale.flashsale.infrastructure.config.OpenApiConfig;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,6 +52,7 @@ public class FlashSaleController extends BaseController {
     }
 
     @PostMapping("/purchase")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     public ResponseEntity<ApiResponse> purchase(Authentication authentication, @RequestBody PurchaseRequest request) {
         UserId userId = ((JwtAuthentication) authentication).getPrincipal();
         var result = purchaseFlashSaleUseCase.purchase(

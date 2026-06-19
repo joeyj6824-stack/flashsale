@@ -162,7 +162,7 @@ cd services/auth-service/auth-bootstrap
 mvn spring-boot:run
 ```
 
-Server: `http://localhost:8081` (requires Redis on `localhost:6379`)
+Server: `http://localhost:8081` (requires Redis Sentinel on `localhost:26379–26381`)
 
 ### Docker Compose
 
@@ -176,8 +176,8 @@ Server: `http://localhost:8081`
 
 Services:
 - `auth-service` — Spring Boot auth API (profile: `docker`)
-- `mariadb` — persistent database (`authdb`, user/pass: `auth`/`auth`, port `3306`)
-- `redis` — register bitmap (internal network only)
+- `mariadb` — persistent database (`ecommerce`, user/pass: `ecommerce`, port `3306`)
+- `redis-master`, `redis-replica`, `redis-sentinel-1/2/3` — Redis Sentinel HA (apps connect via Sentinel)
 
 Data persists in Docker volume `mariadb-data`.
 
@@ -188,8 +188,8 @@ Future bounded contexts follow the same 4-module pattern:
 ```text
 services/
 ├── auth-service/           # done
-├── flashsale-service/      # planned
-└── inventory-service/      # planned
+├── flashsale-service/      # done
+└── inventory-service/      # done
 ```
 
 Each service will have:
