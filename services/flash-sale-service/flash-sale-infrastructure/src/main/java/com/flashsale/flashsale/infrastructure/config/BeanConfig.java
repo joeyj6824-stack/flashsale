@@ -1,8 +1,10 @@
 package com.flashsale.flashsale.infrastructure.config;
 
 import com.flashsale.flashsale.application.port.in.GetCurrentFlashSaleUseCase;
+import com.flashsale.flashsale.application.port.in.GetOrderStatusUseCase;
 import com.flashsale.flashsale.application.port.in.PurchaseFlashSaleUseCase;
 import com.flashsale.flashsale.application.port.out.FlashSaleConfigPort;
+import com.flashsale.flashsale.application.port.out.OrderQueryPort;
 import com.flashsale.flashsale.application.port.out.PurchaseRepositoryPort;
 import com.flashsale.flashsale.application.port.out.StockQueryPort;
 import com.flashsale.flashsale.application.port.out.StockReservePort;
@@ -20,12 +22,14 @@ public class BeanConfig {
             FlashSaleConfigPort flashSaleConfigPort,
             StockQueryPort stockQueryPort,
             StockReservePort stockReservePort,
-            PurchaseRepositoryPort purchaseRepositoryPort) {
+            PurchaseRepositoryPort purchaseRepositoryPort,
+            OrderQueryPort orderQueryPort) {
         return new FlashSaleApplicationService(
                 flashSaleConfigPort,
                 stockQueryPort,
                 stockReservePort,
-                purchaseRepositoryPort);
+                purchaseRepositoryPort,
+                orderQueryPort);
     }
 
     @Bean
@@ -35,6 +39,11 @@ public class BeanConfig {
 
     @Bean
     public PurchaseFlashSaleUseCase purchaseFlashSaleUseCase(FlashSaleApplicationService service) {
+        return service;
+    }
+
+    @Bean
+    public GetOrderStatusUseCase getOrderStatusUseCase(FlashSaleApplicationService service) {
         return service;
     }
 }

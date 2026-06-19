@@ -2,21 +2,23 @@ package com.flashsale.flashsale.infrastructure.adapter.in.web;
 
 import com.flashsale.application.error.UseCaseError;
 import com.flashsale.flashsale.infrastructure.adapter.in.web.response.ApiResponse;
-import com.flashsale.flashsale.infrastructure.config.FlashSaleApiProperties;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 @Component
 public class ApiResponseBuilder {
 
-    private final FlashSaleApiProperties flashSaleApiProperties;
+    private final Environment environment;
 
-    public ApiResponseBuilder(FlashSaleApiProperties flashSaleApiProperties) {
-        this.flashSaleApiProperties = flashSaleApiProperties;
+    public ApiResponseBuilder(Environment environment) {
+        this.environment = environment;
     }
 
     public ApiResponse buildSuccess(int status, Object data, String message) {
@@ -43,10 +45,32 @@ public class ApiResponseBuilder {
         return new ApiResponse(status, timestamp(), path, null, error, errorId, null, null);
     }
 
-    public ApiResponse buildInternal(int status, String stack) {
-        String error = flashSaleApiProperties.isExposeErrorMessage() ? "internal server error" : null;
-        String stackTrace = flashSaleApiProperties.isExposeErrorMessage() ? stack : null;
+    public ApiResponse buildInternal(int status, Throwable throwable) {
+        String error = null;
+        String stackTrace = null;
+        if (shouldExposeInternalDetails()) {
+            error = throwable.getMessage();
+            if (error == null || error.isBlank()) {
+                error = throwable.toString();
+            }
+            stackTrace = stackTraceToString(throwable);
+        }
         return new ApiResponse(status, timestamp(), currentPath(), null, error, "Internal001", stackTrace, null);
+    }
+
+    private boolean shouldExposeInternalDetails() {
+        for (String profile : environment.getActiveProfiles()) {
+            if ("prod".equalsIgnoreCase(profile)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String stackTraceToString(Throwable throwable) {
+        StringWriter writer = new StringWriter();
+        throwable.printStackTrace(new PrintWriter(writer));
+        return writer.toString();
     }
 
     private String timestamp() {

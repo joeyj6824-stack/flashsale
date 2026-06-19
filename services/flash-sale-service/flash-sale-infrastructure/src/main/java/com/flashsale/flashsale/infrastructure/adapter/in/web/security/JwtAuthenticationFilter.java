@@ -17,12 +17,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Set;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final Set<String> PROTECTED_PATHS = Set.of("/flashsale/purchase");
+    private static final String PURCHASE_PATH = "/flashsale/purchase";
+    private static final String ORDERS_PATH_PREFIX = "/flashsale/orders/";
 
     private final TokenValidatorPort tokenValidatorPort;
     private final ApiResponseBuilder apiResponseBuilder;
@@ -43,7 +43,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
-        if (!PROTECTED_PATHS.contains(path)) {
+        if (!requiresAuth(path)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -79,5 +79,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), body);
+    }
+
+    private boolean requiresAuth(String path) {
+        return PURCHASE_PATH.equals(path) || path.startsWith(ORDERS_PATH_PREFIX);
     }
 }

@@ -39,6 +39,30 @@ public class FlashSaleOrderJpaEntity {
         this.status = status;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public UUID getFlashSaleProductId() {
+        return flashSaleProductId;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

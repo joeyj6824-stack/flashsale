@@ -72,3 +72,7 @@ rate-limit:
       path: /flashsale/purchase
       limit-for-period: 50
       refresh-period-seconds: 60
+    order-status:
+      path: /flashsale/orders/*
+      limit-for-period: 60
+      refresh-period-seconds: 60

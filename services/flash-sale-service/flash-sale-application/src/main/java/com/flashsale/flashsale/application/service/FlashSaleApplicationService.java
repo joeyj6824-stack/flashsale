@@ -6,12 +6,15 @@ import com.flashsale.flashsale.application.dto.CurrentProductView;
 import com.flashsale.flashsale.application.dto.FlashSaleProductView;
 import com.flashsale.flashsale.application.dto.FlashSaleSlotView;
 import com.flashsale.flashsale.application.dto.OrderCreatedEvent;
+import com.flashsale.flashsale.application.dto.OrderStatusView;
 import com.flashsale.flashsale.application.dto.PurchaseCommand;
 import com.flashsale.flashsale.application.dto.PurchaseResult;
 import com.flashsale.flashsale.application.error.PurchaseError;
 import com.flashsale.flashsale.application.port.in.GetCurrentFlashSaleUseCase;
+import com.flashsale.flashsale.application.port.in.GetOrderStatusUseCase;
 import com.flashsale.flashsale.application.port.in.PurchaseFlashSaleUseCase;
 import com.flashsale.flashsale.application.port.out.FlashSaleConfigPort;
+import com.flashsale.flashsale.application.port.out.OrderQueryPort;
 import com.flashsale.flashsale.application.port.out.PurchaseRepositoryPort;
 import com.flashsale.flashsale.application.port.out.ReserveOutcome;
 import com.flashsale.flashsale.application.port.out.StockQueryPort;
@@ -24,24 +27,30 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import com.flashsale.domain.model.UserId;
+
 import java.util.UUID;
 
-public class FlashSaleApplicationService implements GetCurrentFlashSaleUseCase, PurchaseFlashSaleUseCase {
+public class FlashSaleApplicationService
+        implements GetCurrentFlashSaleUseCase, PurchaseFlashSaleUseCase, GetOrderStatusUseCase {
 
     private final FlashSaleConfigPort flashSaleConfigPort;
     private final StockQueryPort stockQueryPort;
     private final StockReservePort stockReservePort;
     private final PurchaseRepositoryPort purchaseRepositoryPort;
+    private final OrderQueryPort orderQueryPort;
 
     public FlashSaleApplicationService(
             FlashSaleConfigPort flashSaleConfigPort,
             StockQueryPort stockQueryPort,
             StockReservePort stockReservePort,
-            PurchaseRepositoryPort purchaseRepositoryPort) {
+            PurchaseRepositoryPort purchaseRepositoryPort,
+            OrderQueryPort orderQueryPort) {
         this.flashSaleConfigPort = flashSaleConfigPort;
         this.stockQueryPort = stockQueryPort;
         this.stockReservePort = stockReservePort;
         this.purchaseRepositoryPort = purchaseRepositoryPort;
+        this.orderQueryPort = orderQueryPort;
     }
 
     @Override
@@ -110,6 +119,13 @@ public class FlashSaleApplicationService implements GetCurrentFlashSaleUseCase, 
         }
 
         return Result.ok(new PurchaseResult(orderId, OrderStatus.PENDING));
+    }
+
+    @Override
+    public Result<OrderStatusView, PurchaseError> getOrderStatus(UserId userId, OrderId orderId) {
+        return orderQueryPort.findByIdAndUser(orderId, userId)
+                .map(Result::<OrderStatusView, PurchaseError>ok)
+                .orElseGet(() -> Result.fail(PurchaseError.ORDER_NOT_FOUND));
     }
 
     private List<CurrentProductView> toCurrentProducts(FlashSaleSlotView slot) {

@@ -35,13 +35,7 @@ public class GlobalExceptionHandler {
         log.error("error_id=Internal001", exception);
         ApiResponse body = apiResponseBuilder.buildInternal(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                stackTraceToString(exception));
+                exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
-    }
-
-    private String stackTraceToString(Exception exception) {
-        java.io.StringWriter writer = new java.io.StringWriter();
-        exception.printStackTrace(new java.io.PrintWriter(writer));
-        return writer.toString();
     }
 }

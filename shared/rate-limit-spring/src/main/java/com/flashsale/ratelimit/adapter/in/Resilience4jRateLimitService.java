@@ -22,7 +22,7 @@ public class Resilience4jRateLimitService {
         if (limit == null) {
             return true;
         }
-        String key = path + ":" + clientIp;
+        String key = limit.getPath() + ":" + clientIp;
         return registry.rateLimiter(key, toConfig(limit)).acquirePermission();
     }
 
@@ -43,7 +43,15 @@ public class Resilience4jRateLimitService {
         for (Map.Entry<String, RateLimitProperties.EndpointLimit> entry
                 : rateLimitProperties.getLimits().entrySet()) {
             RateLimitProperties.EndpointLimit limit = entry.getValue();
-            if (limit.getPath() != null && limit.getPath().equals(path)) {
+            if (limit.getPath() == null) {
+                continue;
+            }
+            if (limit.getPath().endsWith("*")) {
+                String prefix = limit.getPath().substring(0, limit.getPath().length() - 1);
+                if (path.startsWith(prefix)) {
+                    return limit;
+                }
+            } else if (limit.getPath().equals(path)) {
                 return limit;
             }
         }

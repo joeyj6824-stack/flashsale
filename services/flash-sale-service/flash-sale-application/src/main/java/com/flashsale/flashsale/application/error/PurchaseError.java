@@ -9,7 +9,8 @@ public enum PurchaseError implements UseCaseError {
     SOLD_OUT("Purchase004", "product sold out"),
     INSUFFICIENT_BALANCE("Purchase005", "insufficient balance"),
     RESERVE_UNAVAILABLE("Purchase006", "reservation service unavailable"),
-    ORDER_PERSIST_FAILED("Purchase007", "failed to persist order");
+    ORDER_PERSIST_FAILED("Purchase007", "failed to persist order"),
+    ORDER_NOT_FOUND("Order001", "order not found");
 
     private final String errorId;
     private final String message;

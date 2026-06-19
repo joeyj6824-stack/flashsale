@@ -24,6 +24,10 @@ public abstract class BaseController {
         return sendError(409, error);
     }
 
+    protected ResponseEntity<ApiResponse> notFound(UseCaseError error) {
+        return sendError(404, error);
+    }
+
     protected ResponseEntity<ApiResponse> serviceUnavailable(UseCaseError error) {
         return sendError(503, error);
     }

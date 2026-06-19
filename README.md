@@ -107,10 +107,23 @@ If verify fails with `VerifyOtp006`, register again with a new `EMAIL`.
 ### Step 3 — Purchase
 
 ```bash
-curl -s -X POST http://localhost:8082/flashsale/purchase \
+PURCHASE_RESPONSE=$(curl -s -X POST http://localhost:8082/flashsale/purchase \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d "{\"productId\":\"$PRODUCT_ID\"}" | jq
+  -d "{\"productId\":\"$PRODUCT_ID\"}")
+
+echo "$PURCHASE_RESPONSE" | jq
+
+export ORDER_ID=$(echo "$PURCHASE_RESPONSE" | jq -r '.data.orderId')
+```
+
+### Step 3b — Track order status
+
+Poll until `status` becomes `COMPLETED` (or `FAILED` on sync error):
+
+```bash
+curl -s http://localhost:8082/flashsale/orders/$ORDER_ID \
+  -H "Authorization: Bearer $TOKEN" | jq
 ```
 
 ### Step 4 — Get current catalog
@@ -169,8 +182,9 @@ Internal balance errors: `Internal001` (401), `Balance001` (400), `Balance002` (
 |--------|------|------|-------------|
 | GET | `/flashsale/current` | No | Active slot catalog (stock from Redis). |
 | POST | `/flashsale/purchase` | Bearer JWT | Reserve stock in Redis, persist order + outbox. |
+| GET | `/flashsale/orders/{orderId}` | Bearer JWT | Poll order status (`PENDING` → `COMPLETED` / `FAILED`). |
 
-Purchase errors: `Auth001/002` (401), `Purchase001–006` (409/503), `RateLimit001` (429).
+Purchase errors: `Auth001/002` (401), `Purchase001–007` (409/503), `Order001` (404), `RateLimit001` (429).
 
 ### Rate limiting
 
@@ -183,6 +197,7 @@ Per-IP limits (Resilience4j, per JVM instance):
 | Auth | `/auth/logout` | 30 |
 | Flash sale | `/flashsale/current` | 100 |
 | Flash sale | `/flashsale/purchase` | 50 |
+| Flash sale | `/flashsale/orders/*` | 60 |
 
 ## Build
 
