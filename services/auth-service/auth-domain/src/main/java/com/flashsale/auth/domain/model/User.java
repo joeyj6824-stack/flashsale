@@ -74,14 +74,14 @@ public class User {
         return user;
     }
 
-    public User verifyOtp(String otp, Instant now) {
+    public User verifyOtp(String otp, Instant now, PasswordMatcher matcher) {
         if (verified) {
             throw new IllegalStateException("user is already verified");
         }
         if (otpChallenge == null) {
             throw new IllegalStateException("otp is no longer valid");
         }
-        otpChallenge.verify(otp, now);
+        otpChallenge.verify(otp, now, matcher);
         User verifiedUser = new User(
                 id,
                 identifier,

@@ -84,6 +84,7 @@ public class FlashSaleApplicationService implements GetCurrentFlashSaleUseCase, 
         OrderCreatedEvent event = new OrderCreatedEvent(
                 UUID.randomUUID(),
                 orderId.value(),
+                product.flashSaleProductId(),
                 product.productId().value(),
                 command.userId().value(),
                 slot.slotId().value(),

@@ -14,9 +14,12 @@ import com.flashsale.auth.application.port.out.UserBalanceRepositoryPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.application.service.BalanceApplicationService;
 import com.flashsale.auth.application.service.AuthApplicationService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.math.BigDecimal;
 
 @Configuration
 @EnableConfigurationProperties({AuthApiProperties.class, InternalApiProperties.class})
@@ -39,13 +42,19 @@ public class BeanConfig {
             IdentifierExistencePort identifierExistencePort,
             OtpSenderPort otpSenderPort,
             PasswordEncoderPort passwordEncoderPort,
-            TokenProviderPort tokenProviderPort) {
+            TokenProviderPort tokenProviderPort,
+            BalanceApplicationService balanceApplicationService,
+            @Value("${auth.register.initial-balance}") BigDecimal registerInitialBalance,
+            @Value("${auth.register.initial-currency:VND}") String registerInitialCurrency) {
         return new AuthApplicationService(
                 userRepositoryPort,
                 identifierExistencePort,
                 otpSenderPort,
                 passwordEncoderPort,
-                tokenProviderPort);
+                tokenProviderPort,
+                balanceApplicationService,
+                registerInitialBalance,
+                registerInitialCurrency);
     }
 
     @Bean

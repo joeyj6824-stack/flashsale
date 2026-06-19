@@ -29,11 +29,11 @@ public final class OtpChallenge {
         return new OtpChallenge(code, expiresAt);
     }
 
-    public void verify(String input, Instant now) {
+    public void verify(String input, Instant now, User.PasswordMatcher matcher) {
         if (now.isAfter(expiresAt)) {
             throw new InvalidOtpException("otp has expired");
         }
-        if (!code.equals(input)) {
+        if (!matcher.matches(input, code)) {
             throw new InvalidOtpException("invalid otp");
         }
     }

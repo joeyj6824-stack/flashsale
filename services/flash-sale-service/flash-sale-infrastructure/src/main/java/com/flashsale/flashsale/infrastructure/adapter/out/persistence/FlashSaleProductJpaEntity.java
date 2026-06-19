@@ -27,6 +27,9 @@ public class FlashSaleProductJpaEntity {
     @Column(name = "original_quantity", nullable = false)
     private int originalQuantity;
 
+    @Column(name = "available_quantity", nullable = false)
+    private int availableQuantity;
+
     protected FlashSaleProductJpaEntity() {
     }
 
@@ -48,5 +51,9 @@ public class FlashSaleProductJpaEntity {
 
     public int getOriginalQuantity() {
         return originalQuantity;
+    }
+
+    public int getAvailableQuantity() {
+        return availableQuantity;
     }
 }

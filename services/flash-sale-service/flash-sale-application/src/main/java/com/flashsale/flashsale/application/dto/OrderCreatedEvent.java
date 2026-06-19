@@ -6,6 +6,7 @@ import java.util.UUID;
 public record OrderCreatedEvent(
         UUID eventId,
         UUID purchaseId,
+        UUID flashSaleProductId,
         UUID itemId,
         UUID userId,
         UUID slotId,

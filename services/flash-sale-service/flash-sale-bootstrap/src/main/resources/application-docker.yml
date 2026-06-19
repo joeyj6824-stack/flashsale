@@ -2,7 +2,7 @@ flash-sale:
   api:
     expose-error-message: false
   quota:
-    daily-limit: 100
+    daily-limit: 1
 
 spring:
   datasource:

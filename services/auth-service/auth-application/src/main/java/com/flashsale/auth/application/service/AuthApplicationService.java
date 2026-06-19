@@ -22,12 +22,14 @@ import com.flashsale.auth.application.port.out.OtpSenderPort;
 import com.flashsale.auth.application.port.out.PasswordEncoderPort;
 import com.flashsale.auth.application.port.out.TokenProviderPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
+import com.flashsale.auth.application.service.BalanceApplicationService;
 import com.flashsale.auth.domain.exception.InvalidOtpException;
 import com.flashsale.auth.domain.model.Identifier;
 import com.flashsale.auth.domain.model.OtpChallenge;
 import com.flashsale.auth.domain.model.User;
 import com.flashsale.domain.model.UserId;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -47,6 +49,9 @@ public class AuthApplicationService implements
     private final OtpSenderPort otpSender;
     private final PasswordEncoderPort passwordEncoder;
     private final TokenProviderPort tokenProvider;
+    private final BalanceApplicationService balanceApplicationService;
+    private final BigDecimal registerInitialBalance;
+    private final String registerInitialCurrency;
     private final SecureRandom secureRandom;
 
     public AuthApplicationService(
@@ -54,12 +59,18 @@ public class AuthApplicationService implements
             IdentifierExistencePort identifierExistencePort,
             OtpSenderPort otpSender,
             PasswordEncoderPort passwordEncoder,
-            TokenProviderPort tokenProvider) {
+            TokenProviderPort tokenProvider,
+            BalanceApplicationService balanceApplicationService,
+            BigDecimal registerInitialBalance,
+            String registerInitialCurrency) {
         this.userRepository = userRepository;
         this.identifierExistencePort = identifierExistencePort;
         this.otpSender = otpSender;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
+        this.balanceApplicationService = balanceApplicationService;
+        this.registerInitialBalance = registerInitialBalance;
+        this.registerInitialCurrency = registerInitialCurrency;
         this.secureRandom = new SecureRandom();
     }
 
@@ -79,12 +90,16 @@ public class AuthApplicationService implements
 
         String otpCode = generateOtpCode();
         OtpChallenge otpChallenge = OtpChallenge.create(
-                otpCode,
+                passwordEncoder.encode(otpCode),
                 Instant.now().plus(OTP_TTL_MINUTES, ChronoUnit.MINUTES));
         String passwordHash = passwordEncoder.encode(command.password());
         User user = User.register(identifier, passwordHash, otpChallenge);
 
         userRepository.save(user);
+        balanceApplicationService.creditInitialBalance(
+                user.id(),
+                registerInitialBalance,
+                registerInitialCurrency);
         identifierExistencePort.markRegistered(identifier);
         otpSender.sendOtp(identifier, otpCode);
         return Result.ok(null);
@@ -116,7 +131,7 @@ public class AuthApplicationService implements
         }
 
         try {
-            User verifiedUser = user.verifyOtp(command.otp(), Instant.now());
+            User verifiedUser = user.verifyOtp(command.otp(), Instant.now(), passwordEncoder::matches);
             userRepository.save(verifiedUser);
             return Result.ok(tokenProvider.generateTokenPair(verifiedUser.id()));
         } catch (InvalidOtpException exception) {
@@ -136,7 +151,7 @@ public class AuthApplicationService implements
         Identifier identifier = identifierResult.value();
         User user = userRepository.findByIdentifier(identifier).orElse(null);
         if (user == null) {
-            return Result.fail(LoginError.USER_NOT_FOUND);
+            return Result.fail(LoginError.INVALID_CREDENTIALS);
         }
         if (!user.verified()) {
             return Result.fail(LoginError.USER_NOT_VERIFIED);

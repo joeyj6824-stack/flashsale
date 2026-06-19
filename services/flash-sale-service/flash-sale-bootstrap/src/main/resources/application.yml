@@ -59,7 +59,7 @@ flash-sale:
     poll-interval-ms: 1000
     batch-size: 50
   quota:
-    daily-limit: 100
+    daily-limit: 1
 
 rate-limit:
   enabled: true

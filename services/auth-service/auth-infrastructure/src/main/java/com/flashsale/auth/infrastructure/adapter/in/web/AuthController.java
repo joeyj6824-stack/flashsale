@@ -1,6 +1,7 @@
 package com.flashsale.auth.infrastructure.adapter.in.web;
 
 import com.flashsale.auth.application.dto.LoginCommand;
+import com.flashsale.auth.application.error.LoginError;
 import com.flashsale.auth.application.dto.RefreshTokenCommand;
 import com.flashsale.auth.application.dto.RegisterCommand;
 import com.flashsale.auth.application.dto.VerifyOtpCommand;
@@ -85,9 +86,8 @@ public class AuthController extends BaseController {
         if (!result.isSuccess()) {
             return switch (result.error()) {
                 case INVALID_IDENTIFIER -> badRequest(result.error());
-                case USER_NOT_FOUND -> notFound(result.error());
+                case USER_NOT_FOUND, INVALID_CREDENTIALS -> unauthorized(LoginError.INVALID_CREDENTIALS);
                 case USER_NOT_VERIFIED -> forbidden(result.error());
-                case INVALID_CREDENTIALS -> unauthorized(result.error());
             };
         }
         return ok(new TokenResponse(result.value().accessToken(), result.value().refreshToken()));

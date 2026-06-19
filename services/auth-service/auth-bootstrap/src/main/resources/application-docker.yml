@@ -1,6 +1,9 @@
 auth:
   api:
     expose-error-message: false
+  register:
+    initial-balance: 10000000
+    initial-currency: VND
   internal:
     api-key: ${AUTH_INTERNAL_API_KEY:dev-internal-api-key}
 

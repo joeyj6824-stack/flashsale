@@ -9,6 +9,7 @@ import com.flashsale.auth.application.port.out.UserBalanceRepositoryPort;
 import com.flashsale.auth.application.port.out.UserRepositoryPort;
 import com.flashsale.auth.domain.model.User;
 import com.flashsale.auth.domain.model.UserBalance;
+import com.flashsale.domain.model.MoneyMinorUnits;
 import com.flashsale.domain.model.UserId;
 
 import java.math.BigDecimal;
@@ -55,6 +56,15 @@ public class BalanceApplicationService {
         UserBalance updated = userBalanceRepository.increment(userId, amount, currency);
         balanceCachePort.increment(userId, amount);
         return Result.ok(toView(updated));
+    }
+
+    public void creditInitialBalance(UserId userId, BigDecimal amount, String currency) {
+        if (amount == null || amount.signum() <= 0) {
+            return;
+        }
+        String resolvedCurrency = resolveCurrency(currency);
+        userBalanceRepository.increment(userId, amount, resolvedCurrency);
+        balanceCachePort.increment(userId, MoneyMinorUnits.toMinorUnits(amount));
     }
 
     private String resolveCurrency(String currency) {
